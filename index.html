@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cuentas">
+<meta name="description" content="Caja, deuda con consignantes y ganancia real, separado en ARS y USD.">
+<title>Cuentas Consigna</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#000;--s1:#0d0d0d;--s2:#161616;--s3:#1f1f1f;--line:#262626;--line2:#353535;--tx:#fff;--mut:#a8a8a8;--acc:#3DDC6B;--warn:#FFC145;--neg:#FF6B6B;--r:20px;--tab:68px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:1.4;min-height:100dvh;padding-bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 48px);overscroll-behavior-y:none}
+body.noscroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+small{font-size:14px}
+.num{font-variant-numeric:tabular-nums}
+.acc{color:var(--acc)}.warn{color:var(--warn)}.neg{color:var(--neg)}.mut{color:var(--mut)}
+.mt{margin-top:12px}.mt8{margin-top:8px}.mb{margin-bottom:12px}
+
+header.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;background:rgba(0,0,0,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid #151515}
+header h1{margin:0;font-size:27px;font-weight:800;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+header h1::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px rgba(61,220,107,.7)}
+header .hr{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:14px;font-weight:700}
+main{max-width:640px;margin:0 auto;padding:14px 14px 0;outline:none}
+
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:0 0 12px}
+.card.slim{padding:12px 16px}
+.card.c-acc{border-color:rgba(61,220,107,.5);background:linear-gradient(180deg,rgba(61,220,107,.11),rgba(61,220,107,.02) 65%),var(--s1)}
+.card.c-warn{border-color:rgba(255,193,69,.42)}
+.lbl{font-size:13px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.big{font-size:38px;font-weight:800;letter-spacing:-.025em;line-height:1.1;margin:6px 0 4px;overflow-wrap:anywhere}
+.sub{font-size:14.5px;color:var(--mut)}
+.rows{margin-top:10px;border-top:1px solid var(--line)}
+.rw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:16.5px}
+.rw:last-child{border-bottom:0}
+.rw>span{min-width:0}
+.rw b{font-weight:800;text-align:right}
+button.rw{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;text-align:left}
+.foot{margin-top:10px;padding:12px 14px;border-radius:14px;background:var(--s2);display:flex;justify-content:space-between;gap:8px;font-size:15px;color:var(--mut)}
+.foot b{color:var(--tx)}
+.demo{display:flex;flex-direction:column;gap:12px;border:1.5px dashed rgba(61,220,107,.6);background:rgba(61,220,107,.07);border-radius:var(--r);padding:14px 16px;margin:0 0 12px;font-size:15.5px}
+.demo span{color:var(--mut)}
+
+.seg{display:flex;background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:4px;gap:4px;margin:0 0 12px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);font-weight:800;font-size:16px;padding:10px 4px;border-radius:12px;min-height:46px;line-height:1.15}
+.seg.s4 button{font-size:14.5px}
+.seg button.on{background:var(--acc);color:#000}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-14px;margin-right:-14px;padding:0 14px}
+.chips.scroll::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line2);background:var(--s2);color:var(--tx);border-radius:999px;padding:10px 16px;font-size:15.5px;font-weight:700;white-space:nowrap;min-height:44px}
+.chip.sm{min-height:38px;padding:7px 13px;font-size:14.5px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#000}
+.chips.fills{margin:0 0 10px}
+.cnt{opacity:.6;margin-left:3px}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:16px;background:var(--acc);color:#000;font-weight:800;font-size:18px;min-height:56px;padding:0 20px;width:100%;text-align:center;line-height:1.2}
+.btn:active,.chip:active,.tile:active,.pick:active,.ev:active{transform:scale(.985)}
+.btn.ghost{background:var(--s3);color:var(--tx);border:1px solid var(--line2)}
+.btn.sm{min-height:46px;font-size:15.5px;border-radius:13px;padding:0 14px;width:auto}
+.btn.warnbtn{background:var(--warn);color:#000}
+.btn.danger{background:var(--neg);color:#000}
+.btn.icon{width:46px;padding:0;font-size:22px;letter-spacing:1px}
+.dangert{color:var(--neg)!important}
+.stack{display:flex;flex-direction:column;gap:10px}
+
+.fld{display:block;margin:0 0 14px}
+.flbl{display:block;font-size:14px;font-weight:800;color:var(--mut);margin:0 0 7px;letter-spacing:.02em}
+input[type=text],input[type=date],input[type=search],input:not([type]){width:100%;background:var(--s2);border:1.5px solid var(--line2);border-radius:14px;padding:13px 14px;font-size:18px;color:var(--tx);outline:none;min-height:54px;-webkit-appearance:none;appearance:none;display:block}
+input::placeholder{color:#6f6f6f}
+input:focus{border-color:var(--acc)}
+input.bad{border-color:var(--neg);background:rgba(255,107,107,.08)}
+.amtw{position:relative}
+.amtw .pre{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:800;color:var(--mut);font-size:19px;pointer-events:none}
+.amtw input{padding-left:62px;font-size:27px;font-weight:800;min-height:62px;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+.locked{min-height:54px;display:flex;align-items:center;padding:0 14px;border-radius:14px;background:var(--s2);border:1.5px dashed var(--line2);font-weight:800;color:var(--mut)}
+.pv{background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:2px 14px;margin:4px 0 16px}
+.pv:empty{display:none}
+.pvn{padding:12px 0;color:var(--mut);font-size:15px}
+.info{font-size:14.5px;color:var(--mut);background:var(--s2);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.ctx{background:var(--s2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.ctx b{display:block;font-size:17.5px}
+.ctx span{color:var(--mut);font-size:14.5px}
+.sec{font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin:20px 2px 10px}
+.empty{color:var(--mut);text-align:center;padding:26px 12px;font-size:16px}
+.askt{font-size:17px;line-height:1.5;margin:2px 0 18px;color:#e9e9e9}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.tile{background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:800;color:#fff;min-height:88px;text-align:center;line-height:1.2}
+.tile i{font-style:normal;width:36px;height:36px;border-radius:11px;background:rgba(61,220,107,.16);color:var(--acc);display:grid;place-items:center;font-size:20px;font-weight:900}
+
+.item{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 12px}
+.item.st-falta{border-color:rgba(255,193,69,.45)}
+.ihead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.iname{font-size:19px;font-weight:800;line-height:1.25}
+.badge{flex:none;font-size:12.5px;font-weight:800;padding:6px 10px;border-radius:12px;max-width:50%;text-align:center;line-height:1.25}
+.b-stock{background:#1c1c1c;color:#fff;border:1px solid #3d3d3d}
+.b-falta{background:rgba(255,193,69,.14);color:var(--warn);border:1px solid rgba(255,193,69,.5)}
+.b-pagado{background:rgba(61,220,107,.12);color:var(--acc);border:1px solid rgba(61,220,107,.5)}
+.b-devuelto{background:#141414;color:var(--mut);border:1px solid #2e2e2e}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:14px 0}
+.kv span{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.kv b{font-size:17px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts .btn{flex:1 1 auto}
+.acts .btn.icon{flex:0 0 46px}
+
+.pick{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:var(--s1);border:1px solid var(--line2);border-radius:16px;padding:13px 14px;margin:0 0 8px;color:#fff;min-height:64px}
+.pick b{font-size:16.5px}
+.pick small{display:block;color:var(--mut)}
+.pick .pr{text-align:right;flex:none}
+
+.dayh{font-size:13px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.07em;margin:18px 4px 8px}
+.ev{display:flex;width:100%;text-align:left;gap:12px;justify-content:space-between;align-items:flex-start;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin:0 0 8px;color:var(--tx)}
+.evl{min-width:0}
+.evl>span{display:block}
+.evt{font-weight:800;font-size:16.5px}
+.evd{font-size:15px;color:#d8d8d8;margin-top:2px}
+.eve{font-size:13.5px;margin-top:6px;color:var(--mut);display:flex!important;flex-wrap:wrap;gap:3px 12px}
+.evr{text-align:right;flex:none}
+.evr>span{display:block}
+.evamt{font-size:18px;font-weight:800}
+.evm{font-size:13px;color:var(--mut);margin-top:2px}
+.card.tot{margin-top:14px}
+.tot .totr+.totr{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.totm{font-weight:800;font-size:13px;color:var(--mut);letter-spacing:.07em;margin-bottom:6px}
+.tot3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tot3 span{display:block;font-size:12px;color:var(--mut);font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.tot3 b{font-size:16px}
+
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);height:calc(var(--tab) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(8,8,8,.96);border-top:1px solid #1e1e1e;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tab{border:0;background:none;color:#8e8e8e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:800;padding:0}
+.tab svg{width:26px;height:26px}
+.tab.on{color:var(--acc)}
+.tab.cta{color:#fff}
+.tab.cta .pl{width:60px;height:60px;border-radius:50%;background:var(--acc);color:#000;display:grid;place-items:center;margin-top:-30px;box-shadow:0 0 0 6px #000,0 8px 26px rgba(61,220,107,.4)}
+.tab.cta .pl svg{width:30px;height:30px}
+.tab.cta.on{color:var(--acc)}
+
+#sheet{position:fixed;inset:0;z-index:50}
+.sh-bg{position:absolute;inset:0;background:rgba(0,0,0,.72);opacity:0;transition:opacity .2s}
+.sh{position:absolute;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;max-height:94dvh;overflow:auto;background:#0b0b0b;border:1px solid var(--line2);border-bottom:0;border-radius:24px 24px 0 0;padding:0 16px calc(22px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);overscroll-behavior:contain}
+#sheet.open .sh-bg{opacity:1}
+#sheet.open .sh{transform:none}
+.sh-h{position:sticky;top:0;z-index:2;background:#0b0b0b;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 0 12px}
+.sh-h h2{margin:0;font-size:21px;font-weight:800}
+.x{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--s3);color:#fff;font-size:18px}
+#toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 18px);transform:translate(-50%,16px);width:max-content;max-width:calc(100% - 28px);background:var(--acc);color:#000;font-weight:800;font-size:15.5px;padding:13px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.err{background:var(--neg)}
+@media (prefers-reduced-motion:reduce){.sh,.sh-bg,#toast{transition:none}}
+@media (min-width:700px){.tabbar{left:50%;right:auto;width:640px;transform:translateX(-50%);border-left:1px solid #1e1e1e;border-right:1px solid #1e1e1e;border-radius:18px 18px 0 0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 id="ttl">Resumen</h1>
+  <div class="hr"><button id="btnInstall" class="chip sm" data-act="install" hidden>Instalar</button><span id="hdate"></span></div>
+</header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabbar" aria-label="Secciones">
+  <button class="tab" data-act="tab" data-v="resumen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10M3 20h18"/></svg><span>Resumen</span></button>
+  <button class="tab" data-act="tab" data-v="consigna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 7.5 12 3 3 7.5 12 12l9-4.5Z"/><path d="M3 7.5v9L12 21l9-4.5v-9M12 12v9"/></svg><span>Consigna</span></button>
+  <button class="tab cta" data-act="tab" data-v="cargar"><span class="pl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span>Cargar</span></button>
+  <button class="tab" data-act="tab" data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg><span>Historial</span></button>
+</nav>
+<div id="sheet" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileImport" accept=".json,application/json" hidden>
+<noscript><p style="padding:20px">Esta app necesita JavaScript activado.</p></noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Constantes ---------- */
+const KEY = 'cuentas-consigna-v1';
+const UIKEY = 'cuentas-consigna-ui';
+const EPS = 0.004;
+const MEDIOS = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta' };
+const MEDIOS_COSTO = { efectivo: 'Efectivo', transferencia: 'Transferencia', tarjeta: 'Tarjeta', nada: 'Ya estaba pago' };
+const CATS = ['Alquiler', 'Insumos', 'Envío', 'Comisiones', 'Otro'];
+const SERV = ['Módulo', 'Batería', 'Tapa trasera', 'Pin de carga', 'Cámara', 'Face ID'];
+const MODELOS = ['iPhone 11', 'iPhone 11 Pro', 'iPhone 11 Pro Max', 'iPhone 12 mini', 'iPhone 12', 'iPhone 12 Pro', 'iPhone 12 Pro Max', 'iPhone 13 mini', 'iPhone 13', 'iPhone 13 Pro', 'iPhone 13 Pro Max', 'iPhone 14', 'iPhone 14 Plus', 'iPhone 14 Pro', 'iPhone 14 Pro Max', 'iPhone 15', 'iPhone 15 Plus', 'iPhone 15 Pro', 'iPhone 15 Pro Max', 'iPhone 16e', 'iPhone 16', 'iPhone 16 Plus', 'iPhone 16 Pro', 'iPhone 16 Pro Max', 'iPhone 17', 'iPhone Air', 'iPhone 17 Pro', 'iPhone 17 Pro Max'];
+const ESTADO = { stock: 'En stock', falta: 'Cobrado - Falta pagar al consignante', pagado: 'Pagado al consignante', devuelto: 'Devuelto al consignante' };
+const TABS = { resumen: 'Resumen', consigna: 'Consigna', cargar: 'Cargar', historial: 'Historial' };
+const TIPO_GRUPOS = { consigna: ['alta', 'venta_cons', 'cobro', 'pago_cons', 'devol'], pagos: ['pago_cons'], gastos: ['gasto'], ventas: ['venta'], caja: ['caja'] };
+const CTIPOS = [['service', 'Service'], ['propia', 'Venta propia'], ['gasto', 'Gasto'], ['caja', 'Caja']];
+
+/* ---------- Utilidades ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const z2 = n => String(n).padStart(2, '0');
+const todayStr = (d = new Date()) => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
+const okDate = s => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)) ? s : todayStr();
+function addDays(s, n) { const [y, m, d] = s.split('-').map(Number); return todayStr(new Date(y, m - 1, d + n)); }
+function weekStart(s) { const [y, m, d] = s.split('-').map(Number); const dow = (new Date(y, m - 1, d).getDay() + 6) % 7; return addDays(s, -dow); }
+const byDate = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : (a.ts || 0) - (b.ts || 0));
+function fdate(s) { if (!s) return ''; const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y.slice(2); }
+const fdateFull = s => { const [y, m, d] = s.split('-'); return d + '/' + m + '/' + y; };
+const DFDAY = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'short' });
+function fday(s) {
+  const t = todayStr();
+  if (s === t) return 'Hoy';
+  if (s === addDays(t, -1)) return 'Ayer';
+  const [y, m, d] = s.split('-').map(Number);
+  return DFDAY.format(new Date(y, m - 1, d)) + (y !== new Date().getFullYear() ? ' ' + y : '');
+}
+const NF = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+function fmt(n, mon, sign) {
+  n = r2(n); if (Math.abs(n) < EPS) n = 0;
+  const s = (mon === 'USD' ? 'US$ ' : '$ ') + NF.format(Math.abs(n));
+  return n < 0 ? '−' + s : (sign && n > 0 ? '+' + s : s);
+}
+const numStr = n => String(r2(n)).replace('.', ',');
+/* Acepta 1.500 / 1500 / 1.500,50 / 1500.5 / 1,5 */
+function parseNum(v) {
+  let s = String(v == null ? '' : v).trim().replace(/US\$|USD|ARS|\$|\s/gi, '');
+  if (!s) return NaN;
+  const c = s.includes(','), d = s.includes('.');
+  if (c && d) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+  else if (c) { const p = s.split(','); s = p.length > 2 ? p.join('') : p.join('.'); }
+  else if (d) { const p = s.split('.'); if (p.length > 2 || p[p.length - 1].length === 3) s = p.join(''); }
+  if (!/^\d*\.?\d+$/.test(s)) return NaN;
+  return Number(s);
+}
+function add(o, k, v) { o[k] = r2((o[k] || 0) + v); }
+
+/* ---------- Estado ---------- */
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) { const d = JSON.parse(raw); if (d && Array.isArray(d.items) && Array.isArray(d.movs)) return d; } } catch (e) {}
+  return null;
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('No se pudo guardar: memoria del navegador llena', true); }
+}
+function newItem(o) {
+  return { id: o.id || uid(), ts: o.ts || Date.now(), fecha: o.fecha, consignante: o.consignante, producto: o.producto, ident: o.ident || '', cantidad: o.cantidad || 1, moneda: o.moneda, costo: o.costo, precio: o.precio || 0, nota: o.nota || '' };
+}
+function seed() {
+  const t = todayStr(), d = n => addDays(t, -n);
+  let ts = Date.now() - 50 * 864e5; const T = () => (ts += 60000);
+  const it = o => Object.assign(newItem(Object.assign({ ts: T(), moneda: 'USD' }, o)), { demo: true });
+  const A = it({ fecha: d(24), consignante: 'Martín', producto: 'iPhone 13 128GB Midnight', ident: 'IMEI …4521', costo: 380, precio: 480 });
+  const B = it({ fecha: d(15), consignante: 'Lucía', producto: 'iPhone 14 Pro 256GB', ident: 'IMEI …8830', costo: 650, precio: 790 });
+  const Cc = it({ fecha: d(12), consignante: 'Martín', producto: 'iPhone 12 64GB', ident: 'IMEI …1177', costo: 260, precio: 330 });
+  const D = it({ fecha: d(6), consignante: 'Lucía', producto: 'iPhone 15 128GB', ident: 'IMEI …3904', costo: 720, precio: 850 });
+  const E = it({ fecha: d(3), consignante: 'Gastón', producto: 'iPhone 11 64GB', ident: 'IMEI …6612', costo: 210, precio: 270 });
+  const movs = [];
+  const m = o => { const x = Object.assign({ id: uid(), ts: T() }, o, { demo: true }); movs.push(x); return x; };
+  const vA = m({ t: 'venta_cons', fecha: d(18), itemId: A.id, moneda: 'USD', unidades: 1, precio: 470, costo: 380 });
+  m({ t: 'cobro', fecha: d(18), ventaId: vA.id, itemId: A.id, moneda: 'USD', monto: 470, medio: 'efectivo', comision: 0, nota: '' });
+  m({ t: 'pago_cons', fecha: d(16), itemId: A.id, moneda: 'USD', monto: 380, medio: 'efectivo', nota: '' });
+  const vB = m({ t: 'venta_cons', fecha: d(4), itemId: B.id, moneda: 'USD', unidades: 1, precio: 780, costo: 650 });
+  m({ t: 'cobro', fecha: d(4), ventaId: vB.id, itemId: B.id, moneda: 'USD', monto: 780, medio: 'transferencia', comision: 0, nota: '' });
+  const vC = m({ t: 'venta_cons', fecha: d(2), itemId: Cc.id, moneda: 'USD', unidades: 1, precio: 330, costo: 260 });
+  m({ t: 'cobro', fecha: d(2), ventaId: vC.id, itemId: Cc.id, moneda: 'USD', monto: 200, medio: 'efectivo', comision: 0, nota: 'Seña, resta cobrar' });
+  m({ t: 'venta', sub: 'service', fecha: d(1), moneda: 'ARS', desc: 'Cambio de módulo iPhone 11', ingreso: 85000, medio: 'transferencia', costo: 42000, medioCosto: 'transferencia' });
+  m({ t: 'gasto', fecha: d(0), moneda: 'ARS', cat: 'Envío', desc: 'Envío de repuestos', monto: 6500, medio: 'transferencia' });
+  return { v: 1, items: [A, B, Cc, D, E], movs };
+}
+function sanitize(raw) {
+  const d = raw && raw.datos ? raw.datos : raw;
+  if (!d || !Array.isArray(d.items) || !Array.isArray(d.movs)) throw new Error('formato');
+  const N = x => { const n = Number(x); return Number.isFinite(n) ? r2(n) : 0; };
+  const Str = x => (x == null ? '' : String(x)).slice(0, 300);
+  const MON = x => (x === 'ARS' ? 'ARS' : 'USD');
+  const items = d.items.filter(i => i && typeof i === 'object').map(i => {
+    const o = Object.assign({}, i);
+    o.id = Str(o.id) || uid(); o.ts = N(o.ts); o.fecha = okDate(o.fecha);
+    for (const k of ['consignante', 'producto', 'ident', 'nota']) o[k] = Str(o[k]);
+    o.cantidad = Math.max(1, Math.round(N(o.cantidad)) || 1); o.moneda = MON(o.moneda); o.costo = N(o.costo); o.precio = N(o.precio);
+    return o;
+  });
+  const TT = ['venta_cons', 'cobro', 'pago_cons', 'devol', 'venta', 'gasto', 'caja'];
+  const movs = d.movs.filter(m => m && TT.includes(m.t)).map(m => {
+    const o = Object.assign({}, m);
+    o.id = Str(o.id) || uid(); o.ts = N(o.ts); o.fecha = okDate(o.fecha); o.moneda = MON(o.moneda);
+    for (const k of ['monto', 'comision', 'precio', 'costo', 'ingreso']) if (has(o, k)) o[k] = Math.max(0, N(o[k]));
+    if (has(o, 'unidades')) o.unidades = Math.max(1, Math.round(N(o.unidades)) || 1);
+    if (has(o, 'medio')) o.medio = has(MEDIOS, o.medio) ? o.medio : 'efectivo';
+    if (has(o, 'medioCosto')) o.medioCosto = has(MEDIOS_COSTO, o.medioCosto) ? o.medioCosto : 'efectivo';
+    for (const k of ['desc', 'nota', 'cat', 'itemId', 'ventaId', 'sub']) if (has(o, k)) o[k] = Str(o[k]);
+    return o;
+  });
+  return { v: 1, items, movs };
+}
+
+let S = load();
+if (!S) { S = seed(); save(); }
+
+const ui = { tab: 'resumen', mon: 'USD', cfil: 'todos', q: '', hPer: 'todo', hTipo: 'todo', hMon: 'todas', cTipo: 'service',
+  cmon: { service: 'ARS', propia: 'USD', gasto: 'ARS', caja: 'ARS' }, cmed: {}, lastBackup: '' };
+try {
+  const p = JSON.parse(localStorage.getItem(UIKEY) || '{}');
+  if (p.mon === 'USD' || p.mon === 'ARS') ui.mon = p.mon;
+  if (CTIPOS.some(([k]) => k === p.cTipo)) ui.cTipo = p.cTipo;
+  if (typeof p.lastBackup === 'string') ui.lastBackup = p.lastBackup;
+  if (p.cmon) for (const k in ui.cmon) if (p.cmon[k] === 'USD' || p.cmon[k] === 'ARS') ui.cmon[k] = p.cmon[k];
+  if (p.cmed) for (const [k] of CTIPOS) if (has(MEDIOS, p.cmed[k])) ui.cmed[k] = p.cmed[k];
+} catch (e) {}
+function saveUI() { try { localStorage.setItem(UIKEY, JSON.stringify({ mon: ui.mon, cTipo: ui.cTipo, cmon: ui.cmon, cmed: ui.cmed, lastBackup: ui.lastBackup })); } catch (e) {} }
+
+/* ---------- Contabilidad ----------
+   Regla: caja ≠ ganancia.
+   - Venta de consigna: el costo pactado va entero a Deuda (pasivo con el consignante).
+   - Cada cobro suma a Caja (neto de comisión) y baja Pendiente de cobro.
+   - Ganancia = precio − costo pactado − comisiones, y se libera solo cuando lo cobrado
+     ya cubrió lo del consignante (nunca se cuenta como ganancia plata que es de otro).
+   - Pago al consignante: baja Caja y Deuda, no toca Ganancia. */
+function compute() {
+  const itemMap = new Map(), st = new Map(), ventas = new Map(), cob = new Map();
+  for (const i of S.items) { itemMap.set(i.id, i); st.set(i.id, { vendidas: 0, devueltas: 0, costoVend: 0, pagado: 0, pend: 0, cobrado: 0, gan: 0, deuda: 0, enStock: 0, estado: 'stock' }); }
+  for (const m of S.movs) if (m.t === 'venta_cons') ventas.set(m.id, { v: m, cobros: [], cobrado: 0, comis: 0, realizada: 0, total: 0, pend: 0 });
+  for (const m of S.movs) if (m.t === 'cobro') { const o = ventas.get(m.ventaId); if (o) o.cobros.push(m); }
+  for (const o of ventas.values()) {
+    const v = o.v; let c = 0, k = 0, R = 0;
+    o.cobros.sort(byDate);
+    o.cobros.forEach((m, ix) => {
+      c = r2(c + m.monto); k = r2(k + (m.comision || 0));
+      const tot = r2(v.precio - v.costo - k);
+      const Rn = Math.min(tot, Math.max(0, r2(c - v.costo - k)));
+      cob.set(m.id, { g: r2(Rn - R), first: ix === 0 }); R = Rn;
+    });
+    o.cobrado = c; o.comis = k; o.realizada = r2(R); o.total = r2(v.precio - v.costo - k); o.pend = r2(v.precio - c);
+    const s = st.get(v.itemId);
+    if (s) { s.vendidas += v.unidades; s.costoVend = r2(s.costoVend + v.costo); s.pend = r2(s.pend + o.pend); s.cobrado = r2(s.cobrado + c); s.gan = r2(s.gan + o.total); }
+  }
+  for (const m of S.movs) {
+    const s = st.get(m.itemId); if (!s) continue;
+    if (m.t === 'pago_cons') s.pagado = r2(s.pagado + m.monto);
+    else if (m.t === 'devol') s.devueltas += m.unidades;
+  }
+  for (const i of S.items) {
+    const s = st.get(i.id);
+    s.deuda = r2(s.costoVend - s.pagado);
+    s.enStock = i.cantidad - s.vendidas - s.devueltas;
+    s.estado = s.deuda > EPS ? 'falta' : s.enStock > 0 ? 'stock' : s.vendidas > 0 ? 'pagado' : 'devuelto';
+  }
+
+  const ev = [];
+  const iname = id => { const i = itemMap.get(id); return i ? i.producto : '(ítem borrado)'; };
+  const icons = id => { const i = itemMap.get(id); return i ? i.consignante : ''; };
+  for (const i of S.items) ev.push({ k: 'alta', id: 'alta:' + i.id, ref: i.id, fecha: i.fecha, ts: i.ts || 0, moneda: i.moneda, title: 'Ingresó en consigna', det: i.producto + (i.ident ? ' · ' + i.ident : ''), cons: i.consignante, cash: {}, deuda: 0, gan: 0, pend: 0, comision: 0, nota: i.nota || '', info: 'A rendir ' + fmt(i.costo * i.cantidad, i.moneda) + (i.cantidad > 1 ? ' (' + i.cantidad + ' u.)' : '') });
+  for (const m of S.movs) {
+    const e = { k: m.t, id: m.id, ref: m.id, fecha: m.fecha, ts: m.ts || 0, moneda: m.moneda, title: '', det: '', cons: '', cash: {}, deuda: 0, gan: 0, pend: 0, comision: 0, nota: m.nota || '', info: '' };
+    switch (m.t) {
+      case 'venta_cons': {
+        const o = ventas.get(m.id); if (o.cobros.length) continue;
+        e.title = 'Venta consigna'; e.det = iname(m.itemId); e.cons = icons(m.itemId); e.deuda = m.costo; e.pend = m.precio; break;
+      }
+      case 'cobro': {
+        const o = ventas.get(m.ventaId); if (!o) continue;
+        const v = o.v, ci = cob.get(m.id);
+        add(e.cash, m.medio, m.monto - (m.comision || 0));
+        e.comision = m.comision || 0; e.gan = ci.g; e.pend = -m.monto; e.det = iname(v.itemId); e.cons = icons(v.itemId); e.first = ci.first;
+        if (ci.first) { e.title = 'Venta consigna'; e.deuda = v.costo; e.pend = r2(e.pend + v.precio); e.info = 'Precio ' + fmt(v.precio, v.moneda) + (v.unidades > 1 ? ' · ' + v.unidades + ' u.' : ''); }
+        else e.title = 'Cobro de saldo';
+        break;
+      }
+      case 'pago_cons': e.title = 'Pago al consignante'; e.det = iname(m.itemId); e.cons = icons(m.itemId); add(e.cash, m.medio, -m.monto); e.deuda = -m.monto; break;
+      case 'devol': e.title = 'Devuelto al consignante'; e.det = iname(m.itemId) + (m.unidades > 1 ? ' · ' + m.unidades + ' u.' : ''); e.cons = icons(m.itemId); break;
+      case 'venta':
+        e.title = m.sub === 'service' ? 'Service' : 'Venta propia'; e.det = m.desc || '';
+        add(e.cash, m.medio, m.ingreso);
+        if (m.costo && m.medioCosto !== 'nada') add(e.cash, m.medioCosto || m.medio, -m.costo);
+        e.gan = r2(m.ingreso - (m.costo || 0));
+        if (m.costo) e.info = 'Cobrado ' + fmt(m.ingreso, m.moneda) + ' · costo ' + fmt(m.costo, m.moneda) + (m.medioCosto === 'nada' ? ' (ya estaba pago)' : '');
+        break;
+      case 'gasto': e.title = 'Gasto · ' + m.cat; e.det = m.desc || ''; add(e.cash, m.medio, -m.monto); e.gan = -m.monto; break;
+      case 'caja': e.title = m.sub === 'retiro' ? 'Retiro de caja' : 'Aporte a caja'; e.det = m.desc || ''; add(e.cash, m.medio, m.sub === 'retiro' ? -m.monto : m.monto); break;
+      default: continue;
+    }
+    ev.push(e);
+  }
+  ev.sort((a, b) => -byDate(a, b));
+
+  const mk = () => ({ cash: { efectivo: 0, transferencia: 0, tarjeta: 0 }, deuda: 0, gan: 0, ganMes: 0, ganCons: 0, ganVentas: 0, gastos: 0, pend: 0, ganPend: 0, stockN: 0, stockVal: 0, deudaPor: new Map(), pendList: [] });
+  const tot = { USD: mk(), ARS: mk() };
+  const mes = todayStr().slice(0, 7);
+  for (const e of ev) {
+    const T = tot[e.moneda]; if (!T) continue;
+    for (const k in e.cash) add(T.cash, k, e.cash[k]);
+    T.deuda = r2(T.deuda + e.deuda); T.pend = r2(T.pend + e.pend); T.gan = r2(T.gan + e.gan);
+    if (e.fecha.startsWith(mes)) T.ganMes = r2(T.ganMes + e.gan);
+    if (e.k === 'cobro') T.ganCons = r2(T.ganCons + e.gan);
+    else if (e.k === 'venta') T.ganVentas = r2(T.ganVentas + e.gan);
+    else if (e.k === 'gasto') T.gastos = r2(T.gastos - e.gan);
+  }
+  for (const i of S.items) {
+    const s = st.get(i.id), T = tot[i.moneda]; if (!T) continue;
+    if (s.enStock > 0) { T.stockN += s.enStock; T.stockVal = r2(T.stockVal + s.enStock * i.costo); }
+    if (s.deuda > EPS) T.deudaPor.set(i.consignante, r2((T.deudaPor.get(i.consignante) || 0) + s.deuda));
+  }
+  for (const o of ventas.values()) {
+    if (o.pend > EPS) { const T = tot[o.v.moneda]; if (T) { T.pendList.push({ o, i: itemMap.get(o.v.itemId) }); T.ganPend = r2(T.ganPend + o.total - o.realizada); } }
+  }
+  return { itemMap, st, ventas, ev, tot };
+}
+let C = compute();
+function commit() { save(); C = compute(); }
+const hasDemo = () => S.items.some(i => i.demo) || S.movs.some(m => m.demo);
+
+/* ---------- Piezas de UI ---------- */
+function chipsHTML(name, opts, sel, extra) {
+  const list = Array.isArray(opts) ? opts : Object.entries(opts);
+  return `<div class="chips" data-name="${name}" ${extra || ''}>${list.map(([v, l]) => `<button type="button" class="chip${v === sel ? ' on' : ''}" data-v="${esc(v)}">${esc(l)}</button>`).join('')}</div>`;
+}
+const fld = (label, inner) => `<div class="fld"><span class="flbl">${label}</span>${inner}</div>`;
+const amt = (name, mon, val) => `<div class="amtw"><span class="pre" data-pre>${mon === 'USD' ? 'US$' : '$'}</span><input type="text" name="${name}" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(val || '')}"></div>`;
+const dateIn = v => `<input type="date" name="fecha" value="${v || todayStr()}">`;
+const pvRow = (label, val, cls) => `<div class="rw"><span>${label}</span><b class="num ${cls || ''}">${val}</b></div>`;
+const ctx = (i, extra) => `<div class="ctx"><b>${esc(i.producto)}</b><span>${esc(i.consignante)}${i.ident ? ' · ' + esc(i.ident) : ''}${extra || ''}</span></div>`;
+function gv(form, name) {
+  const g = form.querySelector(`.chips[data-name="${name}"]`);
+  if (g) { const on = g.querySelector('.chip.on'); return on ? on.dataset.v : ''; }
+  const el = form.elements[name]; return el ? String(el.value).trim() : '';
+}
+function bad(form, name, msg) {
+  const el = form.elements[name];
+  if (el && el.classList) { el.classList.add('bad'); el.focus(); el.addEventListener('input', () => el.classList.remove('bad'), { once: true }); }
+  toast(msg, true);
+}
+function toast(msg, err) {
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('err', !!err); t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), err ? 3200 : 2800);
+}
+
+/* ---------- Hoja inferior (sheet) y confirmaciones ---------- */
+let askRes = null;
+function openSheet(title, body, onSubmit) {
+  if (askRes) { const r = askRes; askRes = null; r(false); }
+  const el = $('#sheet'), wasOpen = el.classList.contains('open');
+  clearTimeout(closeSheet._t);
+  el.innerHTML = `<div class="sh-bg" data-act="closeSheet"></div><div class="sh" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sh-h"><h2>${esc(title)}</h2><button type="button" class="x" data-act="closeSheet" aria-label="Cerrar">✕</button></div><div class="sh-b">${body}</div></div>`;
+  el.hidden = false; document.body.classList.add('noscroll');
+  if (wasOpen) el.classList.add('open'); else requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('open')));
+  const form = el.querySelector('form');
+  if (form && onSubmit) form.addEventListener('submit', ev => { ev.preventDefault(); onSubmit(form); });
+  return el;
+}
+function closeSheet() {
+  if (askRes) { const r = askRes; askRes = null; r(false); }
+  const el = $('#sheet'); if (el.hidden) return;
+  el.classList.remove('open'); document.body.classList.remove('noscroll');
+  clearTimeout(closeSheet._t);
+  closeSheet._t = setTimeout(() => { if (!el.classList.contains('open')) { el.hidden = true; el.innerHTML = ''; } }, 230);
+}
+function ask(title, html, okLabel, danger) {
+  return new Promise(res => {
+    openSheet(title, `<p class="askt">${html}</p><div class="stack"><button type="button" class="btn ${danger ? 'danger' : ''}" data-ask="1">${esc(okLabel || 'Confirmar')}</button><button type="button" class="btn ghost" data-ask="0">Cancelar</button></div>`);
+    askRes = res;
+    $('#sheet').querySelectorAll('[data-ask]').forEach(b => b.addEventListener('click', () => { const r = askRes; askRes = null; closeSheet(); if (r) r(b.dataset.ask === '1'); }));
+  });
+}
+
+/* ---------- Vistas ---------- */
+function render() {
+  $('#ttl').textContent = TABS[ui.tab];
+  document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.v === ui.tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  $('#view').innerHTML = ({ resumen: vResumen, consigna: vConsigna, cargar: vCargar, historial: vHistorial })[ui.tab]();
+  const f = $('#fCargar'); if (f) updCargar(f);
+}
+
+function vResumen() {
+  const mon = ui.mon, T = C.tot[mon];
+  const caja = r2(T.cash.efectivo + T.cash.transferencia + T.cash.tarjeta), libre = r2(caja - T.deuda);
+  const ng = n => (n < -EPS ? 'neg' : '');
+  const deudaRows = [...T.deudaPor.entries()].sort((a, b) => b[1] - a[1]);
+  return `
+  ${hasDemo() ? `<div class="demo"><div><b>Estás viendo datos de ejemplo</b><br><span>Tocá todo para ver cómo funciona. Cuando quieras arrancar en serio:</span></div><button class="btn sm ghost" data-act="borrarDemo">Borrar ejemplos y empezar de cero</button></div>` : ''}
+  <div class="seg" role="group" aria-label="Moneda">${['USD', 'ARS'].map(m => `<button data-act="setMon" data-v="${m}" class="${m === mon ? 'on' : ''}" aria-pressed="${m === mon}">${m === 'USD' ? 'Dólares · USD' : 'Pesos · ARS'}</button>`).join('')}</div>
+  <section class="card">
+    <div class="lbl">Caja total · ${mon}</div>
+    <div class="big num ${ng(caja)}" data-k="caja">${fmt(caja, mon)}</div>
+    <div class="rows">${Object.entries(MEDIOS).map(([k, l]) => `<div class="rw"><span>${l}</span><b class="num ${ng(T.cash[k])}" data-k="caja-${k}">${fmt(T.cash[k], mon)}</b></div>`).join('')}</div>
+    <div class="foot"><span>Libre (caja − deuda)</span><b class="num ${ng(libre)}" data-k="libre">${fmt(libre, mon)}</b></div>
+  </section>
+  <section class="card c-warn">
+    <div class="lbl">Deuda por consignación</div>
+    <div class="big num warn" data-k="deuda">${fmt(T.deuda, mon)}</div>
+    <div class="sub">Plata cobrada que es de los consignantes. No es tuya.</div>
+    ${deudaRows.length ? `<div class="rows">${deudaRows.map(([n, v]) => `<button class="rw" data-act="verCons" data-v="${esc(n)}"><span>${esc(n)}</span><b class="num">${fmt(v, mon)} ›</b></button>`).join('')}</div>` : ''}
+  </section>
+  <section class="card c-acc">
+    <div class="lbl">Ganancia neta real</div>
+    <div class="big num ${T.gan < -EPS ? 'neg' : 'acc'}" data-k="ganancia">${fmt(T.gan, mon)}</div>
+    <div class="sub">Ya cobrada, sin plata de consignantes y neta de gastos.</div>
+    <div class="rows">
+      ${pvRow('Este mes', fmt(T.ganMes, mon))}
+      ${pvRow('Consigna', fmt(T.ganCons, mon, true))}
+      ${pvRow('Ventas propias y service', fmt(T.ganVentas, mon, true))}
+      ${pvRow('Gastos', fmt(-T.gastos, mon))}
+    </div>
+  </section>
+  <section class="card">
+    <div class="lbl">Pendiente de cobro</div>
+    <div class="big num" data-k="pendiente">${fmt(T.pend, mon)}</div>
+    ${T.pendList.length ? `<div class="sub">De esto, ${fmt(T.ganPend, mon)} es ganancia tuya; el resto va al consignante.</div><div class="rows">${T.pendList.map(({ o, i }) => `<div class="rw"><span><b>${esc(i ? i.producto : '—')}</b><br><small class="mut">${esc(i ? i.consignante : '')}</small></span><button class="btn sm ghost" data-act="saldo" data-id="${esc(o.v.id)}">Cobrar ${fmt(o.pend, mon)}</button></div>`).join('')}</div>` : `<div class="sub">Nada pendiente.</div>`}
+  </section>
+  <section class="card slim">
+    ${pvRow('En consigna sin vender', `${T.stockN} u. · ${fmt(T.stockVal, mon)}`)}
+    <div class="sub" style="padding-bottom:4px">Lo que rendirías si se vende todo. Todavía no es deuda.</div>
+  </section>`;
+}
+
+function vConsigna() {
+  const n = { todos: 0, stock: 0, falta: 0, pagado: 0, devuelto: 0 };
+  for (const i of S.items) { n.todos++; n[C.st.get(i.id).estado]++; }
+  const fil = [['todos', 'Todos'], ['stock', 'En stock'], ['falta', 'Falta pagar'], ['pagado', 'Pagados'], ['devuelto', 'Devueltos']].filter(([k]) => k !== 'devuelto' || n.devuelto || ui.cfil === 'devuelto');
+  return `
+  <button class="btn" data-act="nuevaConsigna">+ Nueva consigna</button>
+  <div class="chips scroll mt">${fil.map(([k, l]) => `<button class="chip${ui.cfil === k ? ' on' : ''}" data-act="cfil" data-v="${k}">${l}<span class="cnt">${n[k]}</span></button>`).join('')}</div>
+  <input type="search" id="q" class="mt" placeholder="Buscar modelo, IMEI o consignante" value="${esc(ui.q)}" autocomplete="off">
+  <div id="clist" class="mt">${consList()}</div>`;
+}
+function consList() {
+  const q = norm(ui.q), ord = { falta: 0, stock: 1, pagado: 2, devuelto: 3 };
+  const list = S.items.filter(i => {
+    const s = C.st.get(i.id);
+    if (ui.cfil !== 'todos' && s.estado !== ui.cfil) return false;
+    return !q || norm([i.producto, i.ident, i.consignante, i.nota].join(' ')).includes(q);
+  }).sort((a, b) => (ord[C.st.get(a.id).estado] - ord[C.st.get(b.id).estado]) || -byDate(a, b));
+  if (!list.length) return `<div class="empty">${S.items.length ? 'No hay nada con ese filtro.' : 'Todavía no cargaste mercadería en consignación.'}</div>`;
+  return list.map(itemCard).join('');
+}
+function itemCard(i) {
+  const s = C.st.get(i.id), mon = i.moneda, id = esc(i.id);
+  const pendV = [...C.ventas.values()].filter(o => o.v.itemId === i.id && o.pend > EPS);
+  return `<article class="item st-${s.estado}">
+    <div class="ihead"><div><div class="iname">${esc(i.producto)}</div><div class="mut">${esc(i.ident || 'Sin ID')} · ${esc(i.consignante)}</div></div><span class="badge b-${s.estado}">${ESTADO[s.estado]}</span></div>
+    <div class="kv">
+      <div><span>A rendir${i.cantidad > 1 ? ' (c/u)' : ''}</span><b class="num">${fmt(i.costo, mon)}</b></div>
+      ${i.precio ? `<div><span>Precio sugerido</span><b class="num">${fmt(i.precio, mon)}</b></div>` : `<div><span>Moneda</span><b>${mon}</b></div>`}
+      ${i.cantidad > 1 ? `<div><span>Unidades</span><b>${s.enStock} en stock de ${i.cantidad}</b></div>` : ''}
+      <div><span>Entregado</span><b>${fdate(i.fecha)}</b></div>
+      ${s.vendidas ? `<div><span>Cobrado</span><b class="num">${fmt(s.cobrado, mon)}</b></div><div><span>Ganancia venta</span><b class="num ${s.gan < 0 ? 'neg' : 'acc'}">${fmt(s.gan, mon)}</b></div>` : ''}
+      ${s.deuda > EPS ? `<div><span>Falta pagarle</span><b class="num warn">${fmt(s.deuda, mon)}</b></div>` : ''}
+      ${s.pend > EPS ? `<div><span>Pendiente de cobro</span><b class="num">${fmt(s.pend, mon)}</b></div>` : ''}
+    </div>
+    ${i.nota ? `<div class="sub" style="margin:-4px 0 12px">${esc(i.nota)}</div>` : ''}
+    <div class="acts">
+      ${s.enStock > 0 ? `<button class="btn sm" data-act="cobro" data-id="${id}">Registrar cobro</button>` : ''}
+      ${pendV.map(o => `<button class="btn sm ghost" data-act="saldo" data-id="${esc(o.v.id)}">Cobrar saldo ${fmt(o.pend, mon)}</button>`).join('')}
+      ${s.deuda > EPS ? `<button class="btn sm warnbtn" data-act="pago" data-id="${id}">Marcar pagado al consignante</button>` : ''}
+      <button class="btn sm ghost icon" data-act="itemMenu" data-id="${id}" aria-label="Más opciones">•••</button>
+    </div>
+  </article>`;
+}
+
+function vCargar() {
+  const t = ui.cTipo, mon = ui.cmon[t] || 'ARS', med = ui.cmed[t] || 'efectivo';
+  const monChips = fld('Moneda', chipsHTML('moneda', [['ARS', 'Pesos · ARS'], ['USD', 'Dólares · USD']], mon));
+  const fecha = `<label class="fld"><span class="flbl">Fecha</span>${dateIn()}</label>`;
+  let f;
+  if (t === 'service' || t === 'propia') {
+    const sv = t === 'service';
+    f = `${monChips}
+      <label class="fld"><span class="flbl">Cobraste</span>${amt('ingreso', mon)}</label>
+      ${fld('Te pagaron con', chipsHTML('medio', MEDIOS, med))}
+      <label class="fld"><span class="flbl">${sv ? 'Costo repuesto / insumo' : 'Lo que te costó'}</span>${amt('costo', mon)}</label>
+      ${fld('Ese costo lo pagaste con', chipsHTML('medioCosto', MEDIOS_COSTO, med, 'data-follow="medio"'))}
+      <div class="fld"><span class="flbl">${sv ? 'Trabajo / cliente' : 'Qué vendiste'}</span>
+      ${sv ? `<div class="chips fills">${SERV.map(s => `<button type="button" class="chip sm" data-fill="${esc(s)}">${esc(s)}</button>`).join('')}</div>` : ''}
+      <input type="text" name="desc" maxlength="120" autocomplete="off" aria-label="Descripción" placeholder="${sv ? 'Ej: Módulo iPhone 12 · Juan' : 'Ej: iPhone 13 128GB'}"></div>
+      ${fecha}`;
+  } else if (t === 'gasto') {
+    f = `${monChips}
+      ${fld('Categoría', chipsHTML('cat', CATS.map(c => [c, c]), 'Insumos'))}
+      <label class="fld"><span class="flbl">Monto</span>${amt('monto', mon)}</label>
+      ${fld('Lo pagaste con', chipsHTML('medio', MEDIOS, med))}
+      <label class="fld"><span class="flbl">Detalle (opcional)</span><input type="text" name="desc" maxlength="120" autocomplete="off" placeholder="Ej: alquiler diciembre"></label>
+      ${fecha}`;
+  } else {
+    f = `${fld('Movimiento', chipsHTML('sub', [['aporte', 'Pongo plata'], ['retiro', 'Saco plata']], 'aporte'))}
+      ${monChips}
+      <label class="fld"><span class="flbl">Monto</span>${amt('monto', mon)}</label>
+      ${fld('En', chipsHTML('medio', MEDIOS, med))}
+      <label class="fld"><span class="flbl">Nota (opcional)</span><input type="text" name="desc" maxlength="120" autocomplete="off" placeholder="Ej: saldo inicial, retiro del dueño"></label>
+      ${fecha}
+      <div class="info">Aportes y retiros mueven la caja pero no son ganancia ni gasto. Usalo para cargar el saldo inicial.</div>`;
+  }
+  return `
+  <div class="tiles">
+    <button class="tile" data-act="nuevaConsigna"><i>+</i>Nueva consigna</button>
+    <button class="tile" data-act="pickCobro"><i>$</i>Registrar cobro</button>
+    <button class="tile" data-act="pickPago"><i>↗</i>Pagar a consignante</button>
+  </div>
+  <div class="seg s4" role="group" aria-label="Qué cargás">${CTIPOS.map(([k, l]) => `<button data-act="cTipo" data-v="${k}" class="${k === t ? 'on' : ''}" aria-pressed="${k === t}">${l}</button>`).join('')}</div>
+  <form id="fCargar" autocomplete="off" novalidate>${f}<div class="pv" data-pv></div><button class="btn">Guardar</button></form>`;
+}
+function updCargar(form) {
+  const t = ui.cTipo, mon = gv(form, 'moneda') || ui.cmon[t];
+  form.querySelectorAll('[data-pre]').forEach(p => { p.textContent = mon === 'USD' ? 'US$' : '$'; });
+  const pv = form.querySelector('[data-pv]'); if (!pv) return;
+  const medio = gv(form, 'medio');
+  if (t === 'service' || t === 'propia') {
+    const ing = parseNum(gv(form, 'ingreso')), cos = parseNum(gv(form, 'costo')) || 0, mc = gv(form, 'medioCosto');
+    if (!(ing > 0)) { pv.innerHTML = '<div class="pvn">Poné cuánto cobraste y el costo: la ganancia sale sola.</div>'; return; }
+    const cash = {}; add(cash, medio, ing); if (cos && mc !== 'nada') add(cash, mc, -cos);
+    pv.innerHTML = pvRow('Ganancia', fmt(ing - cos, mon, true), ing - cos < 0 ? 'neg' : 'acc') + Object.entries(cash).map(([k, v]) => pvRow('Caja · ' + MEDIOS[k], fmt(v, mon, true))).join('');
+  } else if (t === 'gasto') {
+    const mo = parseNum(gv(form, 'monto'));
+    pv.innerHTML = mo > 0 ? pvRow('Caja · ' + MEDIOS[medio], fmt(-mo, mon)) + pvRow('Ganancia', fmt(-mo, mon), 'neg') : '';
+  } else {
+    const mo = parseNum(gv(form, 'monto')), ret = gv(form, 'sub') === 'retiro';
+    pv.innerHTML = mo > 0 ? pvRow('Caja · ' + MEDIOS[medio], fmt(ret ? -mo : mo, mon, true)) + pvRow('Ganancia', 'no cambia') : '';
+  }
+}
+function submitCargar(form) {
+  const t = ui.cTipo, moneda = gv(form, 'moneda') || ui.cmon[t], medio = gv(form, 'medio') || 'efectivo';
+  const fecha = okDate(gv(form, 'fecha')), desc = gv(form, 'desc'), now = Date.now();
+  let m, msg;
+  if (t === 'service' || t === 'propia') {
+    const ing = parseNum(gv(form, 'ingreso')), cs = gv(form, 'costo'), cos = cs ? parseNum(cs) : 0;
+    if (!(ing > 0)) return bad(form, 'ingreso', 'Poné cuánto cobraste');
+    if (!(cos >= 0)) return bad(form, 'costo', 'Revisá el costo');
+    m = { id: uid(), ts: now, t: 'venta', sub: t, fecha, moneda, desc, ingreso: r2(ing), medio, costo: r2(cos), medioCosto: gv(form, 'medioCosto') || medio };
+    msg = 'Guardado ✓ Ganancia ' + fmt(ing - cos, moneda, true);
+  } else {
+    const mo = parseNum(gv(form, 'monto'));
+    if (!(mo > 0)) return bad(form, 'monto', 'Poné el monto');
+    if (t === 'gasto') {
+      m = { id: uid(), ts: now, t: 'gasto', fecha, moneda, cat: gv(form, 'cat') || 'Otro', desc, monto: r2(mo), medio };
+      msg = 'Gasto guardado ✓ ' + fmt(-mo, moneda);
+    } else {
+      const sub = gv(form, 'sub') === 'retiro' ? 'retiro' : 'aporte';
+      m = { id: uid(), ts: now, t: 'caja', sub, fecha, moneda, desc, monto: r2(mo), medio };
+      msg = (sub === 'retiro' ? 'Retiro guardado ✓ ' : 'Aporte guardado ✓ ') + fmt(sub === 'retiro' ? -mo : mo, moneda, true);
+    }
+  }
+  ui.cmon[t] = moneda; ui.cmed[t] = medio; saveUI();
+  S.movs.push(m); commit(); render(); toast(msg);
+}
+
+function filtered() {
+  const t = todayStr(); let ok = () => true;
+  if (ui.hPer === 'hoy') ok = f => f === t;
+  else if (ui.hPer === 'semana') { const a = weekStart(t), b = addDays(a, 6); ok = f => f >= a && f <= b; }
+  else if (ui.hPer === 'mes') { const p = t.slice(0, 7); ok = f => f.startsWith(p); }
+  const tipos = TIPO_GRUPOS[ui.hTipo];
+  return C.ev.filter(e => ok(e.fecha) && (!tipos || tipos.includes(e.k)) && (ui.hMon === 'todas' || e.moneda === ui.hMon));
+}
+function vHistorial() {
+  const evs = filtered();
+  const chipRow = (act, cur, list) => `<div class="chips scroll mt8">${list.map(([k, l]) => `<button class="chip${cur === k ? ' on' : ''}" data-act="${act}" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const tt = {};
+  for (const e of evs) {
+    const x = tt[e.moneda] || (tt[e.moneda] = { inn: 0, out: 0, gan: 0 });
+    for (const k in e.cash) { const v = e.cash[k]; if (v > 0) x.inn = r2(x.inn + v); else x.out = r2(x.out + v); }
+    x.gan = r2(x.gan + e.gan);
+  }
+  let list = '', last = '';
+  for (const e of evs) { if (e.fecha !== last) { list += `<div class="dayh">${esc(fday(e.fecha))}</div>`; last = e.fecha; } list += evRow(e); }
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  return `
+  ${chipRow('hPer', ui.hPer, [['todo', 'Todo'], ['hoy', 'Hoy'], ['semana', 'Esta semana'], ['mes', 'Este mes']])}
+  ${chipRow('hTipo', ui.hTipo, [['todo', 'Todo tipo'], ['consigna', 'Consigna'], ['pagos', 'Pagos'], ['gastos', 'Gastos'], ['ventas', 'Ventas y service'], ['caja', 'Caja']])}
+  ${chipRow('hMon', ui.hMon, [['todas', 'ARS y USD'], ['USD', 'Solo USD'], ['ARS', 'Solo ARS']])}
+  ${Object.keys(tt).length ? `<div class="card tot mt">${['USD', 'ARS'].filter(m => tt[m]).map(m => `<div class="totr"><div class="totm">${m} · ${evs.filter(e => e.moneda === m).length} movimientos</div><div class="tot3"><div><span>Entró</span><b class="num acc">${fmt(tt[m].inn, m)}</b></div><div><span>Salió</span><b class="num">${fmt(tt[m].out, m)}</b></div><div><span>Ganancia</span><b class="num">${fmt(tt[m].gan, m, true)}</b></div></div></div>`).join('')}</div>` : ''}
+  <div id="hlist">${list || '<div class="empty">No hay movimientos con este filtro.</div>'}</div>
+  <div class="sec">Datos y respaldo</div>
+  <div class="card stack">
+    <button class="btn ghost" data-act="csv">Exportar CSV para Excel (lo filtrado)</button>
+    <button class="btn ghost" data-act="backup">Respaldar todo (JSON)</button>
+    <button class="btn ghost" data-act="importar">Importar respaldo (JSON)</button>
+    ${hasDemo() ? `<button class="btn ghost" data-act="borrarDemo">Borrar ejemplos y empezar de cero</button>` : ''}
+    <button class="btn ghost dangert" data-act="borrarTodo">Borrar todos los datos</button>
+    <div class="sub">${ui.lastBackup ? 'Último respaldo: ' + fdate(ui.lastBackup) + '. ' : 'Todavía no hiciste ningún respaldo. '}Los datos viven solo en este celular: respaldá seguido y guardá el archivo en Drive o WhatsApp.${standalone ? '' : ' Para instalarla en iPhone: Compartir → Agregar a inicio.'}</div>
+  </div>`;
+}
+function evRow(e) {
+  const keys = Object.keys(e.cash), tot = r2(keys.reduce((a, k) => a + e.cash[k], 0));
+  const fx = [];
+  if (Math.abs(e.deuda) > EPS) fx.push(`<span class="warn">Deuda ${fmt(e.deuda, e.moneda, true)}</span>`);
+  if (Math.abs(e.gan) > EPS) fx.push(`<span class="${e.gan > 0 ? 'acc' : 'neg'}">Ganancia ${fmt(e.gan, e.moneda, true)}</span>`);
+  if (Math.abs(e.pend) > EPS) fx.push(`<span>Pendiente ${fmt(e.pend, e.moneda, true)}</span>`);
+  if (!fx.length && e.info) fx.push(`<span>${esc(e.info)}</span>`);
+  const det = [e.det, e.cons].filter(Boolean).join(' · ');
+  return `<button class="ev" data-act="evDetail" data-id="${esc(e.id)}"><span class="evl"><span class="evt">${esc(e.title)}</span>${det ? `<span class="evd">${esc(det)}</span>` : ''}${fx.length ? `<span class="eve">${fx.join('')}</span>` : ''}</span><span class="evr">${keys.length ? `<span class="evamt num ${tot > EPS ? 'acc' : ''}">${fmt(tot, e.moneda, true)}</span><span class="evm">${keys.map(k => MEDIOS[k]).join(' / ')}</span>` : `<span class="evm">${e.moneda}</span>`}</span></button>`;
+}
+
+/* ---------- Hojas de consigna ---------- */
+function sheetItem(id) {
+  const i = id ? S.items.find(x => x.id === id) : null;
+  if (id && !i) return;
+  const s = i ? C.st.get(i.id) : null, used = s ? s.vendidas + s.devueltas : 0;
+  const mon = i ? i.moneda : 'USD';
+  const cons = [...new Set(S.items.map(x => x.consignante).filter(Boolean))].sort();
+  const body = `<form autocomplete="off" novalidate>
+    <label class="fld"><span class="flbl">Consignante (quién te lo dejó)</span><input type="text" name="consignante" list="dl-cons" maxlength="60" placeholder="Nombre" value="${esc(i ? i.consignante : '')}"></label>
+    <datalist id="dl-cons">${cons.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="fld"><span class="flbl">Producto / modelo</span><input type="text" name="producto" list="dl-mod" maxlength="80" placeholder="Ej: iPhone 14 Pro 256GB" value="${esc(i ? i.producto : '')}"></label>
+    <datalist id="dl-mod">${MODELOS.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="fld"><span class="flbl">ID / IMEI / serie (opcional)</span><input type="text" name="ident" maxlength="60" value="${esc(i ? i.ident : '')}"></label>
+    <div class="two">
+      <label class="fld"><span class="flbl">Cantidad</span><input type="text" name="cantidad" inputmode="numeric" value="${i ? i.cantidad : 1}"></label>
+      ${fld('Moneda', used ? `<div class="locked">${mon}</div>` : chipsHTML('moneda', [['USD', 'USD'], ['ARS', 'ARS']], mon))}
+    </div>
+    <label class="fld"><span class="flbl">Costo pactado a rendir (por unidad)</span>${amt('costo', mon, i ? numStr(i.costo) : '')}</label>
+    <label class="fld"><span class="flbl">Precio de venta sugerido (opcional)</span>${amt('precio', mon, i && i.precio ? numStr(i.precio) : '')}</label>
+    <label class="fld"><span class="flbl">Fecha de entrega</span>${dateIn(i ? i.fecha : '')}</label>
+    <label class="fld"><span class="flbl">Nota (opcional)</span><input type="text" name="nota" maxlength="200" value="${esc(i ? i.nota : '')}"></label>
+    <div class="info">Estado: <b>${i ? ESTADO[s.estado] : 'En stock'}</b>. Cambia solo cuando registrás el cobro y el pago al consignante.${used ? ' Las ventas ya registradas mantienen el costo con el que se cobraron.' : ''}</div>
+    <button class="btn">${i ? 'Guardar cambios' : 'Dar de alta en stock'}</button>
+  </form>`;
+  const el = openSheet(i ? 'Editar consigna' : 'Nueva consigna', body, form => {
+    const consignante = gv(form, 'consignante'), producto = gv(form, 'producto');
+    if (!consignante) return bad(form, 'consignante', '¿Quién te lo dejó?');
+    if (!producto) return bad(form, 'producto', 'Poné el producto o modelo');
+    const cant = Number(gv(form, 'cantidad'));
+    if (!(Number.isInteger(cant) && cant >= Math.max(1, used))) return bad(form, 'cantidad', used ? 'Mínimo ' + used + ' (ya vendidas o devueltas)' : 'Cantidad inválida');
+    const costo = parseNum(gv(form, 'costo'));
+    if (!(costo > 0)) return bad(form, 'costo', 'Poné el costo pactado a rendir');
+    const ps = gv(form, 'precio'), precio = ps ? parseNum(ps) : 0;
+    if (!(precio >= 0)) return bad(form, 'precio', 'Revisá el precio');
+    const data = { fecha: okDate(gv(form, 'fecha')), consignante, producto, ident: gv(form, 'ident'), cantidad: cant, moneda: used ? i.moneda : (gv(form, 'moneda') || 'USD'), costo: r2(costo), precio: r2(precio), nota: gv(form, 'nota') };
+    if (i) Object.assign(i, data); else S.items.push(newItem(data));
+    commit(); closeSheet();
+    if (!i) { ui.cfil = 'todos'; ui.q = ''; }
+    if (!i && ui.tab !== 'consigna') location.hash = 'consigna'; else render();
+    toast(i ? 'Cambios guardados' : 'Consigna cargada ✓ En stock');
+  });
+  const form = el.querySelector('form');
+  form.addEventListener('input', () => { const m = gv(form, 'moneda') || mon; form.querySelectorAll('[data-pre]').forEach(p => { p.textContent = m === 'USD' ? 'US$' : '$'; }); });
+}
+
+function sheetCobro(id) {
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const s = C.st.get(id); if (s.enStock <= 0) return toast('No queda stock de este ítem', true);
+  const mon = i.moneda, p0 = i.precio ? numStr(i.precio) : '';
+  const body = `<form autocomplete="off" novalidate>${ctx(i, ' · a rendir ' + fmt(i.costo, mon) + (i.cantidad > 1 ? ' c/u' : ''))}
+    ${s.enStock > 1 ? `<label class="fld"><span class="flbl">Unidades vendidas (quedan ${s.enStock})</span><input type="text" name="unidades" inputmode="numeric" value="1"></label>` : ''}
+    <label class="fld"><span class="flbl">Precio de venta total</span>${amt('precio', mon, p0)}</label>
+    <label class="fld"><span class="flbl">Cobrado ahora</span>${amt('cobrado', mon, p0)}</label>
+    ${fld('Medio de pago', chipsHTML('medio', MEDIOS, 'efectivo'))}
+    <label class="fld"><span class="flbl">Comisión / gasto de la venta (opcional)</span>${amt('comision', mon)}</label>
+    <label class="fld"><span class="flbl">Fecha</span>${dateIn()}</label>
+    <label class="fld"><span class="flbl">Nota (opcional)</span><input type="text" name="nota" maxlength="200" placeholder="Ej: cliente, seña"></label>
+    <div class="pv" data-pv></div>
+    <button class="btn">Registrar cobro</button>
+  </form>`;
+  const units = form => (s.enStock > 1 ? Number(gv(form, 'unidades')) : 1);
+  const calc = form => {
+    const u = units(form), precio = parseNum(gv(form, 'precio')), cob = parseNum(gv(form, 'cobrado')), cs = gv(form, 'comision');
+    const com = cs ? parseNum(cs) : 0, costo = r2(i.costo * (u || 0));
+    const gan = r2(precio - costo - com), c = cob > 0 ? cob : 0;
+    return { u, precio, cob, com, costo, gan, R: Math.min(gan, Math.max(0, r2(c - costo - com))), pend: r2(precio - c) };
+  };
+  const el = openSheet('Registrar cobro', body, form => {
+    const x = calc(form);
+    if (!(Number.isInteger(x.u) && x.u >= 1 && x.u <= s.enStock)) return bad(form, 'unidades', 'Entre 1 y ' + s.enStock);
+    if (!(x.precio > 0)) return bad(form, 'precio', 'Poné el precio de venta');
+    if (!(x.cob > 0)) return bad(form, 'cobrado', 'Poné cuánto cobraste');
+    if (x.cob > x.precio + EPS) return bad(form, 'cobrado', 'No puede ser más que el precio');
+    if (!(x.com >= 0) || x.com > x.cob) return bad(form, 'comision', 'Revisá la comisión');
+    const fecha = okDate(gv(form, 'fecha')), now = Date.now();
+    const v = { id: uid(), ts: now, t: 'venta_cons', fecha, itemId: i.id, moneda: mon, unidades: x.u, precio: r2(x.precio), costo: x.costo };
+    S.movs.push(v, { id: uid(), ts: now + 1, t: 'cobro', fecha, ventaId: v.id, itemId: i.id, moneda: mon, monto: r2(x.cob), medio: gv(form, 'medio') || 'efectivo', comision: r2(x.com), nota: gv(form, 'nota') });
+    commit(); closeSheet(); render();
+    toast('Cobro ✓ Caja ' + fmt(x.cob - x.com, mon, true) + ' · Deuda ' + fmt(x.costo, mon, true) + ' · Ganancia ' + fmt(x.R, mon, true));
+  });
+  const form = el.querySelector('form');
+  const upd = e => {
+    const tg = e && e.target, P = form.elements.precio, K = form.elements.cobrado;
+    if (tg === K) K.dataset.touched = '1';
+    if (tg === P) P.dataset.touched = '1';
+    if (tg && tg.name === 'unidades' && !P.dataset.touched && i.precio) { const u = units(form); if (u > 0) P.value = numStr(i.precio * u); }
+    if (tg && (tg === P || tg.name === 'unidades') && !K.dataset.touched) K.value = P.value;
+    const x = calc(form), pv = form.querySelector('[data-pv]');
+    if (!(x.precio > 0)) { pv.innerHTML = '<div class="pvn">Poné el precio para ver la cuenta.</div>'; return; }
+    pv.innerHTML = pvRow('Entra a caja', fmt((x.cob > 0 ? x.cob : 0) - x.com, mon, true))
+      + pvRow('A pagar a ' + esc(i.consignante) + ' (deuda)', fmt(x.costo, mon, true), 'warn')
+      + pvRow('Ganancia de la venta', fmt(x.gan, mon), x.gan < 0 ? 'neg' : 'acc')
+      + (x.pend > EPS ? pvRow('Pendiente de cobro', fmt(x.pend, mon)) + pvRow('Ganancia liberada hoy', fmt(x.R, mon), 'acc') + '<div class="pvn">La ganancia se libera recién cuando lo cobrado cubre lo del consignante.</div>' : '');
+  };
+  form.addEventListener('input', upd); upd();
+}
+
+function sheetSaldo(vid) {
+  const o = C.ventas.get(vid); if (!o || o.pend <= EPS) return toast('No hay saldo pendiente', true);
+  const v = o.v, i = C.itemMap.get(v.itemId), mon = v.moneda;
+  const body = `<form autocomplete="off" novalidate>${i ? ctx(i) : ''}
+    <div class="pv">${pvRow('Precio de venta', fmt(v.precio, mon))}${pvRow('Ya cobrado', fmt(o.cobrado, mon))}${pvRow('Falta cobrar', fmt(o.pend, mon))}</div>
+    <label class="fld"><span class="flbl">Cobrás ahora</span>${amt('monto', mon, numStr(o.pend))}</label>
+    ${fld('Medio de pago', chipsHTML('medio', MEDIOS, 'efectivo'))}
+    <label class="fld"><span class="flbl">Comisión / gasto (opcional)</span>${amt('comision', mon)}</label>
+    <label class="fld"><span class="flbl">Fecha</span>${dateIn()}</label>
+    <label class="fld"><span class="flbl">Nota (opcional)</span><input type="text" name="nota" maxlength="200"></label>
+    <div class="pv" data-pv></div>
+    <button class="btn">Registrar cobro</button>
+  </form>`;
+  const calc = form => {
+    const mo = parseNum(gv(form, 'monto')), cs = gv(form, 'comision'), com = cs ? parseNum(cs) : 0;
+    const c2 = r2(o.cobrado + (mo > 0 ? mo : 0)), k2 = r2(o.comis + (com > 0 ? com : 0)), tot = r2(v.precio - v.costo - k2);
+    return { mo, com, g: r2(Math.min(tot, Math.max(0, r2(c2 - v.costo - k2))) - o.realizada) };
+  };
+  const el = openSheet('Cobrar saldo', body, form => {
+    const x = calc(form);
+    if (!(x.mo > 0)) return bad(form, 'monto', 'Poné cuánto cobrás');
+    if (x.mo > o.pend + EPS) return bad(form, 'monto', 'Falta cobrar ' + fmt(o.pend, mon) + ', no más');
+    if (!(x.com >= 0) || x.com > x.mo) return bad(form, 'comision', 'Revisá la comisión');
+    S.movs.push({ id: uid(), ts: Date.now(), t: 'cobro', fecha: okDate(gv(form, 'fecha')), ventaId: v.id, itemId: v.itemId, moneda: mon, monto: r2(x.mo), medio: gv(form, 'medio') || 'efectivo', comision: r2(x.com), nota: gv(form, 'nota') });
+    commit(); closeSheet(); render();
+    toast('Cobro ✓ Caja ' + fmt(x.mo - x.com, mon, true) + ' · Ganancia ' + fmt(x.g, mon, true));
+  });
+  const form = el.querySelector('form');
+  const upd = () => { const x = calc(form); form.querySelector('[data-pv]').innerHTML = pvRow('Entra a caja', fmt((x.mo > 0 ? x.mo : 0) - (x.com || 0), mon, true)) + pvRow('Ganancia que se libera', fmt(x.g, mon, true), 'acc') + pvRow('Queda pendiente', fmt(Math.max(0, o.pend - (x.mo > 0 ? x.mo : 0)), mon)); };
+  form.addEventListener('input', upd); upd();
+}
+
+function sheetPago(id) {
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const s = C.st.get(id); if (s.deuda <= EPS) return toast('No hay deuda con este ítem', true);
+  const mon = i.moneda;
+  const body = `<form autocomplete="off" novalidate>${ctx(i)}
+    <div class="pv">${pvRow('Le debés a ' + esc(i.consignante), fmt(s.deuda, mon), 'warn')}</div>
+    <label class="fld"><span class="flbl">Monto que le pagás</span>${amt('monto', mon, numStr(s.deuda))}</label>
+    ${fld('Medio', chipsHTML('medio', MEDIOS, 'efectivo'))}
+    <label class="fld"><span class="flbl">Fecha</span>${dateIn()}</label>
+    <label class="fld"><span class="flbl">Nota (opcional)</span><input type="text" name="nota" maxlength="200"></label>
+    <div class="pv" data-pv></div>
+    <button class="btn warnbtn">Marcar pagado al consignante</button>
+  </form>`;
+  const el = openSheet('Pagar al consignante', body, form => {
+    const mo = parseNum(gv(form, 'monto'));
+    if (!(mo > 0)) return bad(form, 'monto', 'Poné el monto');
+    if (mo > s.deuda + EPS) return bad(form, 'monto', 'Le debés ' + fmt(s.deuda, mon) + ', no más');
+    S.movs.push({ id: uid(), ts: Date.now(), t: 'pago_cons', fecha: okDate(gv(form, 'fecha')), itemId: id, moneda: mon, monto: r2(mo), medio: gv(form, 'medio') || 'efectivo', nota: gv(form, 'nota') });
+    commit(); closeSheet(); render();
+    toast('Pago ✓ Caja ' + fmt(-mo, mon) + ' · Deuda ' + fmt(-mo, mon));
+  });
+  const form = el.querySelector('form');
+  const upd = () => { const mo = parseNum(gv(form, 'monto')) || 0; form.querySelector('[data-pv]').innerHTML = pvRow('Sale de caja · ' + (MEDIOS[gv(form, 'medio')] || ''), fmt(-mo, mon)) + pvRow('Deuda queda en', fmt(Math.max(0, s.deuda - mo), mon), 'warn') + pvRow('Ganancia', 'no cambia'); };
+  form.addEventListener('input', upd); upd();
+}
+
+function sheetDevol(id) {
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const s = C.st.get(id); if (s.enStock <= 0) return toast('No queda stock de este ítem', true);
+  openSheet('Devolver al consignante', `<form autocomplete="off" novalidate>${ctx(i)}
+    ${s.enStock > 1 ? `<label class="fld"><span class="flbl">Unidades que devolvés (hay ${s.enStock})</span><input type="text" name="unidades" inputmode="numeric" value="${s.enStock}"></label>` : ''}
+    <label class="fld"><span class="flbl">Fecha</span>${dateIn()}</label>
+    <label class="fld"><span class="flbl">Nota (opcional)</span><input type="text" name="nota" maxlength="200"></label>
+    <div class="info">No mueve caja, deuda ni ganancia. Solo saca la mercadería del stock.</div>
+    <button class="btn">Registrar devolución</button></form>`, form => {
+    const u = s.enStock > 1 ? Number(gv(form, 'unidades')) : 1;
+    if (!(Number.isInteger(u) && u >= 1 && u <= s.enStock)) return bad(form, 'unidades', 'Entre 1 y ' + s.enStock);
+    S.movs.push({ id: uid(), ts: Date.now(), t: 'devol', fecha: okDate(gv(form, 'fecha')), itemId: id, moneda: i.moneda, unidades: u, nota: gv(form, 'nota') });
+    commit(); closeSheet(); render(); toast('Devolución registrada');
+  });
+}
+
+function sheetItemMenu(id) {
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const s = C.st.get(id), eid = esc(id);
+  openSheet('Opciones', `${ctx(i, ' · ' + ESTADO[s.estado])}<div class="stack">
+    <button class="btn ghost" data-act="editItem" data-id="${eid}">Editar datos</button>
+    ${s.enStock > 0 ? `<button class="btn ghost" data-act="devol" data-id="${eid}">Devolver al consignante (sin vender)</button>` : ''}
+    <button class="btn ghost dangert" data-act="delItem" data-id="${eid}">Eliminar consigna</button></div>`);
+}
+
+function sheetPick(mode) {
+  const pick = (act, id, a, b, val, lab) => `<button class="pick" data-act="${act}" data-id="${esc(id)}"><span><b>${esc(a)}</b><small>${esc(b)}</small></span><span class="pr num"><b>${val}</b><small>${lab}</small></span></button>`;
+  let body = '';
+  if (mode === 'cobro') {
+    const stock = S.items.filter(i => C.st.get(i.id).enStock > 0).sort((a, b) => -byDate(a, b));
+    const pend = [...C.ventas.values()].filter(o => o.pend > EPS);
+    if (stock.length + pend.length > 6) body += '<input type="search" data-filter class="mb" placeholder="Buscar modelo, IMEI o consignante">';
+    body += stock.length
+      ? '<div class="sec" style="margin-top:0">En stock</div>' + stock.map(i => pick('cobro', i.id, i.producto, i.consignante + (i.ident ? ' · ' + i.ident : ''), fmt(i.costo, i.moneda), 'a rendir')).join('')
+      : '<div class="empty">No hay mercadería en stock.</div><button class="btn ghost" data-act="nuevaConsigna">+ Nueva consigna</button>';
+    if (pend.length) body += '<div class="sec">Saldos por cobrar</div>' + pend.map(o => { const i = C.itemMap.get(o.v.itemId); return pick('saldo', o.v.id, i ? i.producto : '—', i ? i.consignante : '', fmt(o.pend, o.v.moneda), 'falta'); }).join('');
+  } else {
+    const deb = S.items.filter(i => C.st.get(i.id).deuda > EPS);
+    if (deb.length > 6) body += '<input type="search" data-filter class="mb" placeholder="Buscar consignante o modelo">';
+    body += deb.length ? deb.map(i => pick('pago', i.id, i.consignante, i.producto, fmt(C.st.get(i.id).deuda, i.moneda), 'le debés')).join('') : '<div class="empty">No le debés nada a ningún consignante.</div>';
+  }
+  openSheet(mode === 'cobro' ? 'Registrar cobro' : 'Pagar al consignante', body);
+}
+
+function sheetEv(id) {
+  const e = C.ev.find(x => x.id === id); if (!e) return;
+  const rows = [['Fecha', fdate(e.fecha)], ['Moneda', e.moneda]];
+  if (e.det) rows.push(['Detalle', esc(e.det)]);
+  if (e.cons) rows.push(['Consignante', esc(e.cons)]);
+  for (const k in e.cash) rows.push(['Caja · ' + MEDIOS[k], `<span class="${e.cash[k] > 0 ? 'acc' : ''}">${fmt(e.cash[k], e.moneda, true)}</span>`]);
+  if (e.comision) rows.push(['Comisión descontada', fmt(e.comision, e.moneda)]);
+  if (Math.abs(e.deuda) > EPS) rows.push(['Deuda consignación', `<span class="warn">${fmt(e.deuda, e.moneda, true)}</span>`]);
+  if (Math.abs(e.gan) > EPS) rows.push(['Ganancia', `<span class="${e.gan > 0 ? 'acc' : 'neg'}">${fmt(e.gan, e.moneda, true)}</span>`]);
+  if (Math.abs(e.pend) > EPS) rows.push(['Pendiente de cobro', fmt(e.pend, e.moneda, true)]);
+  if (e.info) rows.push(['Info', esc(e.info)]);
+  if (e.nota) rows.push(['Nota', esc(e.nota)]);
+  const btn = e.k === 'alta'
+    ? `<button class="btn ghost" data-act="verItem" data-id="${esc(e.ref)}">Ver en Consigna</button>`
+    : `<button class="btn ghost dangert" data-act="delMov" data-id="${esc(e.id)}">${e.k === 'cobro' && e.first ? 'Anular esta venta' : 'Eliminar movimiento'}</button>`;
+  openSheet(e.title, `<div class="pv">${rows.map(([a, b]) => pvRow(a, b)).join('')}</div><div class="stack">${btn}</div>`);
+}
+
+/* ---------- Borrados ---------- */
+async function delMov(id) {
+  const m = S.movs.find(x => x.id === id); if (!m) return;
+  let ids = [id], msg = 'Se borra este movimiento y se recalculan caja, deuda y ganancia.';
+  const o = m.t === 'cobro' ? C.ventas.get(m.ventaId) : m.t === 'venta_cons' ? C.ventas.get(m.id) : null;
+  if (o && (m.t === 'venta_cons' || (o.cobros[0] && o.cobros[0].id === m.id))) {
+    ids = [o.v.id].concat(o.cobros.map(c => c.id));
+    msg = 'Se anula la venta: la unidad vuelve a stock' + (o.cobros.length > 1 ? ' y se borran sus ' + o.cobros.length + ' cobros' : '') + '.';
+    const s = C.st.get(o.v.itemId); if (s && s.pagado > EPS) msg += ' Ojo: este ítem tiene pagos al consignante cargados; revisalos.';
+  }
+  if (!(await ask('¿Eliminar?', esc(msg) + ' No se puede deshacer.', 'Eliminar', true))) return;
+  const set = new Set(ids); S.movs = S.movs.filter(x => !set.has(x.id));
+  commit(); render(); toast('Eliminado');
+}
+async function delItem(id) {
+  const i = S.items.find(x => x.id === id); if (!i) return;
+  const rel = S.movs.filter(m => m.itemId === id).length;
+  if (!(await ask('Eliminar consigna', `Se borra <b>${esc(i.producto)}</b>${rel ? ' y sus ' + rel + ' movimientos (ventas, cobros, pagos). Caja, deuda y ganancia se recalculan' : ''}. No se puede deshacer.`, 'Eliminar', true))) return;
+  S.items = S.items.filter(x => x.id !== id); S.movs = S.movs.filter(m => m.itemId !== id);
+  commit(); render(); toast('Consigna eliminada');
+}
+async function borrarDemo() {
+  const demoItems = new Set(S.items.filter(i => i.demo).map(i => i.id));
+  const isDemo = m => m.demo || demoItems.has(m.itemId);
+  const nDemo = demoItems.size + S.movs.filter(isDemo).length, nReal = S.items.length + S.movs.length - nDemo;
+  if (!(await ask('Borrar ejemplos', `Se borran los datos de ejemplo (${nDemo} registros) y arrancás de cero.${nReal === 1 ? ' Tu registro propio se mantiene.' : nReal ? ' Tus ' + nReal + ' registros propios se mantienen.' : ''} No se puede deshacer.`, 'Borrar ejemplos', true))) return;
+  S.items = S.items.filter(i => !i.demo); S.movs = S.movs.filter(m => !isDemo(m));
+  commit(); render(); toast('Listo, empezás de cero');
+}
+async function borrarTodo() {
+  if (!(await ask('Borrar todo', 'Se borran <b>todos</b> los datos de este celular: consignas, cobros, pagos, ventas y gastos. Sin un respaldo no hay forma de recuperarlos.', 'Borrar todo', true))) return;
+  S = { v: 1, items: [], movs: [] }; commit(); render(); toast('Datos borrados');
+}
+
+/* ---------- Exportar / importar ---------- */
+function download(text, name, type) {
+  const blob = new Blob([text], { type });
+  const plain = () => {
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  };
+  const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (iOS && navigator.canShare) {
+    try {
+      const file = new File([blob], name, { type });
+      if (navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(err => { if (err && err.name !== 'AbortError') plain(); }); return; }
+    } catch (e) {}
+  }
+  plain();
+}
+function exportCSV() {
+  const evs = filtered().slice().reverse();
+  const N = x => (Math.abs(x) < EPS ? '' : r2(x).toFixed(2).replace('.', ','));
+  const T = x => { let s = String(x == null ? '' : x); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['Fecha', 'Tipo', 'Detalle', 'Consignante', 'Info', 'Moneda', 'Medio', 'Entrada caja', 'Salida caja', 'Deuda consignación', 'Ganancia', 'Pendiente de cobro', 'Comisión', 'Nota'];
+  const rows = evs.map(e => {
+    let inn = 0, out = 0; for (const k in e.cash) { const v = e.cash[k]; if (v > 0) inn += v; else out -= v; }
+    return [T(fdateFull(e.fecha)), T(e.title), T(e.det), T(e.cons), T(e.info), T(e.moneda), T(Object.keys(e.cash).map(k => MEDIOS[k]).join(' / ')), N(inn), N(out), N(e.deuda), N(e.gan), N(e.pend), N(e.comision), T(e.nota)].join(';');
+  });
+  download('﻿' + [head.join(';')].concat(rows).join('\r\n'), 'cuentas-' + ui.hPer + '-' + todayStr() + '.csv', 'text/csv;charset=utf-8');
+  toast('CSV con ' + rows.length + ' movimientos');
+}
+function exportJSON() {
+  download(JSON.stringify({ app: 'cuentas-consigna', v: 1, exportado: new Date().toISOString(), datos: S }, null, 2), 'cuentas-respaldo-' + todayStr() + '.json', 'application/json');
+  ui.lastBackup = todayStr(); saveUI(); if (ui.tab === 'historial') render();
+  toast('Respaldo listo ✓');
+}
+$('#fileImport').addEventListener('change', async ev => {
+  const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  let data;
+  try { data = sanitize(JSON.parse(await f.text())); }
+  catch (e) { return toast('Ese archivo no es un respaldo válido', true); }
+  const ok = await ask('Importar respaldo', `Vas a reemplazar los datos actuales (${S.items.length} consignas, ${S.movs.length} movimientos) por los del archivo <b>${esc(f.name)}</b> (${data.items.length} consignas, ${data.movs.length} movimientos).`, 'Reemplazar con el respaldo', true);
+  if (!ok) return;
+  S = data; commit(); render(); toast('Respaldo importado ✓');
+});
+
+/* ---------- Eventos ---------- */
+function go(tab) {
+  if (ui.tab === tab) { closeSheet(); render(); window.scrollTo(0, 0); }
+  else location.hash = tab;
+}
+let installEv = null;
+const ACT = {
+  tab: a => go(a.dataset.v),
+  setMon: a => { ui.mon = a.dataset.v; saveUI(); render(); },
+  cfil: a => { ui.cfil = a.dataset.v; render(); },
+  hPer: a => { ui.hPer = a.dataset.v; render(); },
+  hTipo: a => { ui.hTipo = a.dataset.v; render(); },
+  hMon: a => { ui.hMon = a.dataset.v; render(); },
+  cTipo: a => { ui.cTipo = a.dataset.v; saveUI(); render(); },
+  nuevaConsigna: () => sheetItem(null),
+  editItem: a => sheetItem(a.dataset.id),
+  itemMenu: a => sheetItemMenu(a.dataset.id),
+  cobro: a => sheetCobro(a.dataset.id),
+  saldo: a => sheetSaldo(a.dataset.id),
+  pago: a => sheetPago(a.dataset.id),
+  devol: a => sheetDevol(a.dataset.id),
+  delItem: a => delItem(a.dataset.id),
+  pickCobro: () => sheetPick('cobro'),
+  pickPago: () => sheetPick('pago'),
+  evDetail: a => sheetEv(a.dataset.id),
+  delMov: a => delMov(a.dataset.id),
+  verItem: a => { const i = S.items.find(x => x.id === a.dataset.id); ui.cfil = 'todos'; ui.q = i ? (i.ident || i.producto) : ''; go('consigna'); },
+  verCons: a => { ui.cfil = 'falta'; ui.q = a.dataset.v; go('consigna'); },
+  closeSheet: () => closeSheet(),
+  csv: () => exportCSV(),
+  backup: () => exportJSON(),
+  importar: () => $('#fileImport').click(),
+  borrarDemo: () => borrarDemo(),
+  borrarTodo: () => borrarTodo(),
+  install: async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; $('#btnInstall').hidden = true; },
+};
+document.addEventListener('click', e => {
+  const fill = e.target.closest('[data-fill]');
+  if (fill) { const f = fill.closest('form'), inp = f && f.elements.desc; if (inp) { inp.value = fill.dataset.fill + ' '; inp.focus(); } return; }
+  const chip = e.target.closest('.chips[data-name] > .chip');
+  if (chip) {
+    const g = chip.parentElement;
+    g.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === chip));
+    g.dataset.touched = '1';
+    const f = chip.closest('form');
+    if (f) {
+      f.querySelectorAll(`.chips[data-follow="${g.dataset.name}"]:not([data-touched])`).forEach(fg => fg.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === chip.dataset.v)));
+      f.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return;
+  }
+  const a = e.target.closest('[data-act]');
+  if (a && ACT[a.dataset.act]) { e.preventDefault(); ACT[a.dataset.act](a); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'q') { ui.q = t.value; const l = $('#clist'); if (l) l.innerHTML = consList(); return; }
+  if (t.matches && t.matches('[data-filter]')) { const q = norm(t.value); t.closest('.sh-b').querySelectorAll('.pick').forEach(p => { p.hidden = !!q && !norm(p.textContent).includes(q); }); return; }
+  const f = t.closest && t.closest('#fCargar'); if (f) updCargar(f);
+});
+document.addEventListener('submit', e => { if (e.target.id === 'fCargar') { e.preventDefault(); submitCargar(e.target); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+function route() {
+  const h = location.hash.slice(1);
+  ui.tab = has(TABS, h) ? h : 'resumen';
+  closeSheet(); render(); window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('#btnInstall').hidden = false; });
+addEventListener('appinstalled', () => { installEv = null; $('#btnInstall').hidden = true; });
+addEventListener('storage', e => { if (e.key === KEY) { const d = load(); if (d) { S = d; C = compute(); render(); } } });
+
+$('#hdate').textContent = new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date());
+route();
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+})();
+</script>
+</body>
+</html>

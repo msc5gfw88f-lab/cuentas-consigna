@@ -1,0 +1,26 @@
+{
+  "id": "cuentas-consigna",
+  "name": "Cuentas Consigna",
+  "short_name": "Cuentas",
+  "description": "Caja, deuda con consignantes y ganancia real, separado en ARS y USD.",
+  "lang": "es-AR",
+  "dir": "ltr",
+  "start_url": "./index.html#resumen",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "capturas/1-resumen.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Resumen: caja, deuda y ganancia real" },
+    { "src": "capturas/4-registrar-cobro.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Registrar cobro de consigna" },
+    { "src": "capturas/7-historial.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Historial con filtros y exportación" }
+  ]
+}
