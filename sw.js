@@ -1,7 +1,7 @@
 /* Cache offline de Cuentas Consigna.
    Subí la versión de CACHE cada vez que cambies index.html para forzar la actualización.
    FB_VER tiene que ser la misma versión de Firebase que usa index.html. */
-const CACHE = 'cuentas-consigna-v2';
+const CACHE = 'cuentas-consigna-v3';
 const FB_VER = '13.5.1';
 const FB = ['app', 'auth', 'firestore'].map(m => `https://www.gstatic.com/firebasejs/${FB_VER}/firebase-${m}.js`);
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
@@ -37,9 +37,10 @@ self.addEventListener('fetch', e => {
   if (new URL(req.url).origin !== self.location.origin) return;
 
   // Páginas: primero la red (para tomar actualizaciones), si no hay conexión usa la copia guardada.
+  // 'no-cache' obliga a preguntarle a GitHub si hay versión nueva (si no, el navegador usa su copia hasta 10 min).
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then(res => {
           if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
           return res;

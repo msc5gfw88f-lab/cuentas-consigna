@@ -1407,6 +1407,19 @@ if (EMU) window.__cc = { get fb() { return fb; }, get S() { return S; }, get met
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  // Actualización automática: si llega una versión nueva, recarga (solo si no estás cargando nada a medio hacer).
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtrl || reloading) return;
+    const busy = !$('#sheet').hidden || [...document.querySelectorAll('#fCargar input[type=text]')].some(x => x.value.trim());
+    if (busy) return; // la versión nueva queda para la próxima vez que abras la app
+    reloading = true; location.reload();
+  });
+  // Al volver a la app (iPhone la deja abierta en segundo plano) se fija si hay versión nueva.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  });
 }
 })();
 </script>
