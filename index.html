@@ -77,7 +77,7 @@ button.rw{width:100%;background:none;border:0;border-bottom:1px solid var(--line
 
 .fld{display:block;margin:0 0 14px}
 .flbl{display:block;font-size:14px;font-weight:800;color:var(--mut);margin:0 0 7px;letter-spacing:.02em}
-input[type=text],input[type=date],input[type=search],input:not([type]){width:100%;background:var(--s2);border:1.5px solid var(--line2);border-radius:14px;padding:13px 14px;font-size:18px;color:var(--tx);outline:none;min-height:54px;-webkit-appearance:none;appearance:none;display:block}
+input[type=text],input[type=date],input[type=search],input[type=email],input[type=password],input:not([type]){width:100%;background:var(--s2);border:1.5px solid var(--line2);border-radius:14px;padding:13px 14px;font-size:18px;color:var(--tx);outline:none;min-height:54px;-webkit-appearance:none;appearance:none;display:block}
 input::placeholder{color:#6f6f6f}
 input:focus{border-color:var(--acc)}
 input.bad{border-color:var(--neg);background:rgba(255,107,107,.08)}
@@ -160,14 +160,28 @@ input.bad{border-color:var(--neg);background:rgba(255,107,107,.08)}
 #toast{position:fixed;left:50%;bottom:calc(var(--tab) + env(safe-area-inset-bottom) + 18px);transform:translate(-50%,16px);width:max-content;max-width:calc(100% - 28px);background:var(--acc);color:#000;font-weight:800;font-size:15.5px;padding:13px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 #toast.err{background:var(--neg)}
-@media (prefers-reduced-motion:reduce){.sh,.sh-bg,#toast{transition:none}}
+.sync{font-size:12.5px;font-weight:800;padding:5px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--mut);white-space:nowrap}
+.sync.ok{color:var(--acc);border-color:rgba(61,220,107,.5)}
+.sync.up{color:#fff}
+.sync.off{color:var(--warn);border-color:rgba(255,193,69,.5)}
+body.gated .tabbar{display:none}
+.gate{display:flex;flex-direction:column;padding:24px 4px}
+.gate h2{font-size:26px;font-weight:800;margin:6px 0 6px;letter-spacing:-.02em}
+.gate .sub{font-size:16px;margin:0 0 18px}
+.gate.center{align-items:center;text-align:center}
+.glogo{width:64px;height:64px;border-radius:50%;background:url(icon-192.png) center/cover;margin-bottom:8px}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--s3);border-top-color:var(--acc);animation:spin 1s linear infinite;margin:48px auto 14px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.info.err{color:var(--neg);margin-top:14px}
+.btn:disabled{opacity:.5}
+@media (prefers-reduced-motion:reduce){.sh,.sh-bg,#toast{transition:none}.spin{animation-duration:3s}}
 @media (min-width:700px){.tabbar{left:50%;right:auto;width:640px;transform:translateX(-50%);border-left:1px solid #1e1e1e;border-right:1px solid #1e1e1e;border-radius:18px 18px 0 0}}
 </style>
 </head>
 <body>
 <header class="top">
   <h1 id="ttl">Resumen</h1>
-  <div class="hr"><button id="btnInstall" class="chip sm" data-act="install" hidden>Instalar</button><span id="hdate"></span></div>
+  <div class="hr"><button id="btnInstall" class="chip sm" data-act="install" hidden>Instalar</button><span id="sync" class="sync" role="status" hidden></span><span id="hdate"></span></div>
 </header>
 <main id="view" tabindex="-1"></main>
 <nav class="tabbar" aria-label="Secciones">
@@ -198,6 +212,27 @@ const ESTADO = { stock: 'En stock', falta: 'Cobrado - Falta pagar al consignante
 const TABS = { resumen: 'Resumen', consigna: 'Consigna', cargar: 'Cargar', historial: 'Historial' };
 const TIPO_GRUPOS = { consigna: ['alta', 'venta_cons', 'cobro', 'pago_cons', 'devol'], pagos: ['pago_cons'], gastos: ['gasto'], ventas: ['venta'], caja: ['caja'] };
 const CTIPOS = [['service', 'Service'], ['propia', 'Venta propia'], ['gasto', 'Gasto'], ['caja', 'Caja']];
+
+/* ---------- Nube (Firebase) ----------
+   Con FIREBASE_CONFIG = null la app guarda todo solo en este celular (localStorage).
+   Con el bloque firebaseConfig del proyecto, los socios comparten los datos en Firestore,
+   con copia offline en cada celular y sincronización en tiempo real.
+   FB_VER tiene que coincidir con la versión que precachea sw.js. */
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAOzjRjzm0Mhiwu3aTqJIceVfd_eLT2QEk',
+  authDomain: 'cuentas-consigna.firebaseapp.com',
+  projectId: 'cuentas-consigna',
+  storageBucket: 'cuentas-consigna.firebasestorage.app',
+  messagingSenderId: '255557525895',
+  appId: '1:255557525895:web:fe954cc45e8242e1feb322'
+};
+const FB_VER = '13.5.1';
+const NEGOCIO = 'principal';
+const EMU = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('emu');
+const EMU_CONFIG = { apiKey: 'demo-key', authDomain: 'demo-cuentas.firebaseapp.com', projectId: 'demo-cuentas', appId: 'demo-app' };
+const CLOUD = !!(FIREBASE_CONFIG || EMU);
+const MIGKEY = 'cuentas-consigna-migracion';
+const KINDS = ['items', 'movs'];
 
 /* ---------- Utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -248,6 +283,7 @@ function load() {
   return null;
 }
 function save() {
+  if (CLOUD) return cloudPush();
   try { localStorage.setItem(KEY, JSON.stringify(S)); }
   catch (e) { toast('No se pudo guardar: memoria del navegador llena', true); }
 }
@@ -303,11 +339,12 @@ function sanitize(raw) {
   return { v: 1, items, movs };
 }
 
-let S = load();
+let S = CLOUD ? { v: 1, items: [], movs: [] } : load();
 if (!S) { S = seed(); save(); }
 
 const ui = { tab: 'resumen', mon: 'USD', cfil: 'todos', q: '', hPer: 'todo', hTipo: 'todo', hMon: 'todas', cTipo: 'service',
-  cmon: { service: 'ARS', propia: 'USD', gasto: 'ARS', caja: 'ARS' }, cmed: {}, lastBackup: '' };
+  cmon: { service: 'ARS', propia: 'USD', gasto: 'ARS', caja: 'ARS' }, cmed: {}, lastBackup: '',
+  gate: CLOUD ? 'cargando' : null, gateMsg: '', user: null, unlocked: false, loginMode: 'entrar' };
 try {
   const p = JSON.parse(localStorage.getItem(UIKEY) || '{}');
   if (p.mon === 'USD' || p.mon === 'ARS') ui.mon = p.mon;
@@ -418,6 +455,212 @@ let C = compute();
 function commit() { save(); C = compute(); }
 const hasDemo = () => S.items.some(i => i.demo) || S.movs.some(m => m.demo);
 
+/* ---------- Sincronización con Firestore ----------
+   Un documento por registro: negocios/{NEGOCIO}/items/{id} y negocios/{NEGOCIO}/movs/{id}.
+   Cada commit() compara el estado en memoria con lo último que llegó de Firestore y escribe
+   solo lo que cambió (set/delete por id), así dos cargas simultáneas no se pisan.
+   Firestore guarda la copia offline y sube los cambios cuando vuelve la señal. */
+let fb = null, unsub = [], renderPending = false;
+const synced = { items: new Map(), movs: new Map() };
+const meta = { items: { pending: false, cache: true }, movs: { pending: false, cache: true } };
+const canon = o => JSON.stringify(Object.keys(o).sort().reduce((a, k) => { a[k] = o[k]; return a; }, {}));
+const AUTH_MSG = {
+  'auth/invalid-credential': 'Usuario o contraseña incorrectos', 'auth/wrong-password': 'Usuario o contraseña incorrectos', 'auth/user-not-found': 'Usuario o contraseña incorrectos',
+  'auth/invalid-email': 'Revisá el usuario', 'auth/email-already-in-use': 'Ese usuario ya tiene contraseña: tocá “Ya tengo contraseña”', 'auth/weak-password': 'Contraseña muy corta (mínimo 6)',
+  'auth/missing-password': 'Falta la contraseña', 'auth/network-request-failed': 'Sin conexión a internet', 'auth/too-many-requests': 'Demasiados intentos. Esperá unos minutos',
+  'auth/operation-not-allowed': 'Falta activar Correo/contraseña en Firebase Authentication', 'auth/admin-restricted-operation': 'La creación de usuarios está cerrada en Firebase',
+  'auth/user-disabled': 'Este usuario está deshabilitado'
+};
+const authMsg = e => AUTH_MSG[e && e.code] || 'Error: ' + ((e && (e.code || e.message)) || 'desconocido');
+function setGate(g, msg) { ui.gate = g; ui.gateMsg = msg || ''; render(); }
+
+/* Usuarios: se entra con usuario + contraseña (sin mail). Por dentro Firebase usa usuario@USER_DOM,
+   un dominio reservado que no recibe mails. Los usuarios habilitados están solo en las reglas de Firestore. */
+const USER_DOM = 'cuentas-consigna.example.com';
+const USERKEY = 'cuentas-consigna-usuario';
+const LOCKKEY = 'cuentas-consigna-clave';
+const RELOCK_MS = 5 * 60 * 1000;
+const userMail = u => u + '@' + USER_DOM;
+const userOf = email => String(email || '').split('@')[0];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+/* Candado local: la app pide la contraseña cada vez que se abre (y al volver después de 5 min), también sin señal.
+   En el celular se guarda solo un hash PBKDF2 con sal, nunca la contraseña. */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function passHash(pass, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 150000 }, k, 256));
+}
+function getLock() { try { return JSON.parse(localStorage.getItem(LOCKKEY)) || null; } catch (e) { return null; } }
+async function setLock(uid, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const h = await passHash(pass, salt);
+  try { localStorage.setItem(LOCKKEY, JSON.stringify({ uid, s: b64(salt), h })); } catch (e) {}
+}
+let hiddenAt = 0;
+
+async function initCloud() {
+  setGate('cargando');
+  try {
+    const base = 'https://www.gstatic.com/firebasejs/' + FB_VER + '/';
+    const [A, Au, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const app = A.initializeApp(EMU ? EMU_CONFIG : FIREBASE_CONFIG);
+    const auth = Au.getAuth(app);
+    auth.languageCode = 'es';
+    let db;
+    try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+    catch (e) { db = F.getFirestore(app); }
+    if (EMU) { Au.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
+    fb = { Au, F, auth, db };
+    Au.onAuthStateChanged(auth, onUser);
+  } catch (e) {
+    setGate('error', navigator.onLine ? 'No se pudo cargar Firebase (' + (e.message || e) + ').' : 'Sin conexión. Abrí la app una vez con internet para activar la sincronización.');
+  }
+}
+function stopListen() { unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; }
+function onUser(user) {
+  stopListen(); ui.user = user;
+  if (!user) {
+    S = { v: 1, items: [], movs: [] }; KINDS.forEach(k => synced[k].clear()); C = compute();
+    ui.unlocked = false;
+    return setGate('login');
+  }
+  if (!ui.unlocked) return setGate('bloqueo');
+  listen();
+}
+async function submitUnlock(form) {
+  const u = fb && fb.auth.currentUser, pass = form.elements.pass.value;
+  if (!u) return;
+  if (!pass) return bad(form, 'pass', 'Escribí tu contraseña');
+  const btn = form.querySelector('button'); btn.disabled = true;
+  let ok = false;
+  try {
+    const L = getLock();
+    if (L && L.uid === u.uid) ok = (await passHash(pass, unb64(L.s))) === L.h;
+    else {
+      // Este celular no tiene la clave guardada: se comprueba con Firebase (necesita señal) y se guarda.
+      try { await fb.Au.reauthenticateWithCredential(u, fb.Au.EmailAuthProvider.credential(u.email, pass)); ok = true; await setLock(u.uid, pass); }
+      catch (e) { if (!/invalid-credential|wrong-password/.test(e.code || '')) { btn.disabled = false; return toast(authMsg(e), true); } }
+    }
+  } catch (e) { btn.disabled = false; return toast('Error: ' + (e.message || e), true); }
+  btn.disabled = false;
+  if (!ok) { form.elements.pass.value = ''; return bad(form, 'pass', 'Contraseña incorrecta'); }
+  ui.unlocked = true;
+  if (unsub.length) { C = compute(); ui.gate = null; render(); } else listen();
+}
+function listen() {
+  stopListen(); setGate('cargando');
+  const { F, db } = fb, got = {};
+  unsub = KINDS.map(kind => F.onSnapshot(F.collection(db, 'negocios', NEGOCIO, kind), { includeMetadataChanges: true }, snap => {
+    const changed = !got[kind] || snap.docChanges().length > 0;
+    meta[kind] = { pending: snap.metadata.hasPendingWrites, cache: snap.metadata.fromCache };
+    if (changed) {
+      const arr = [], map = new Map();
+      snap.forEach(d => { const o = d.data(); o.id = d.id; arr.push(o); map.set(d.id, canon(o)); });
+      S[kind] = arr; synced[kind] = map; got[kind] = true;
+    }
+    if (got.items && got.movs) {
+      if (ui.gate === 'cargando') { C = compute(); ui.gate = null; render(); }
+      else if (!ui.gate && changed) { C = compute(); softRender(); }
+      else if (changed) C = compute(); // bloqueada: actualiza por detrás sin mostrar nada
+    }
+    updSync();
+  }, err => { stopListen(); S = { v: 1, items: [], movs: [] }; KINDS.forEach(k => synced[k].clear()); C = compute(); setGate(err.code === 'permission-denied' ? 'sinPermiso' : 'error', err.code === 'permission-denied' ? '' : 'Error de Firestore: ' + (err.code || err.message)); }));
+}
+function cloudPush() {
+  if (!fb || ui.gate) return;
+  const { F, db } = fb, ops = [];
+  for (const kind of KINDS) {
+    const now = new Map(S[kind].map(o => [o.id, o]));
+    for (const [id, o] of now) { const c = canon(o); if (synced[kind].get(id) !== c) { ops.push([kind, id, o]); synced[kind].set(id, c); } }
+    for (const id of [...synced[kind].keys()]) if (!now.has(id)) { ops.push([kind, id, null]); synced[kind].delete(id); }
+  }
+  for (let k = 0; k < ops.length; k += 400) {
+    const b = F.writeBatch(db);
+    for (const [kind, id, o] of ops.slice(k, k + 400)) { const ref = F.doc(db, 'negocios', NEGOCIO, kind, id); if (o) b.set(ref, JSON.parse(JSON.stringify(o))); else b.delete(ref); }
+    b.commit().catch(e => toast(e.code === 'permission-denied' ? 'Sin permiso para guardar en la nube' : 'No se pudo sincronizar: ' + (e.code || e.message), true));
+  }
+  updSync();
+}
+function updSync() {
+  const el = $('#sync'); if (!el) return;
+  if (!CLOUD || ui.gate) { el.hidden = true; return; }
+  const pend = meta.items.pending || meta.movs.pending;
+  let cls = 'ok', txt = 'Sincronizado';
+  if (!navigator.onLine) { cls = 'off'; txt = pend ? 'Sin señal · guardado' : 'Sin señal'; }
+  else if (pend) { cls = 'up'; txt = 'Subiendo…'; }
+  else if (meta.items.cache || meta.movs.cache) { cls = 'off'; txt = 'Conectando…'; }
+  el.hidden = false; el.className = 'sync ' + cls; el.textContent = txt;
+}
+/* Si llega un cambio del socio mientras estás escribiendo, espera a que termines para redibujar. */
+function softRender() {
+  const a = document.activeElement, v = $('#view'), f = $('#fCargar');
+  const typing = a && v.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  const dirty = f && [...f.querySelectorAll('input[type=text]')].some(x => x.value.trim());
+  if (typing || dirty) { renderPending = true; return; }
+  renderPending = false; render();
+}
+async function submitLogin(form, mode) {
+  const user = form.elements.user.value.trim().toLowerCase(), pass = form.elements.pass.value;
+  if (!/^[a-z0-9._-]{2,30}$/.test(user)) return bad(form, 'user', 'Revisá el usuario: solo letras y números, sin espacios');
+  if (pass.length < 6) return bad(form, 'pass', 'La contraseña tiene que tener 6 caracteres o más');
+  if (mode === 'crear' && pass !== form.elements.pass2.value) return bad(form, 'pass2', 'Las dos contraseñas no coinciden');
+  const btns = form.querySelectorAll('button'); btns.forEach(b => { b.disabled = true; });
+  ui.unlocked = true; // la contraseña se acaba de escribir: no hace falta el candado
+  try {
+    const { Au, auth } = fb, email = userMail(user);
+    const cr = mode === 'crear' ? await Au.createUserWithEmailAndPassword(auth, email, pass) : await Au.signInWithEmailAndPassword(auth, email, pass);
+    await setLock(cr.user.uid, pass);
+    try { localStorage.setItem(USERKEY, user); } catch (e) {}
+    if (mode === 'crear') toast('Listo, ' + cap(user) + '. Tu contraseña quedó creada');
+  } catch (e) { ui.unlocked = false; btns.forEach(b => { b.disabled = false; }); toast(authMsg(e), true); }
+}
+/* Datos que quedaron en este celular de antes de usar la nube (sin ejemplos ni lo que ya está subido). */
+function localPend() {
+  if (!CLOUD || ui.gate) return null;
+  const L = load(); if (!L) return null;
+  const demo = new Set(L.items.filter(i => i.demo).map(i => i.id));
+  const hi = new Set(S.items.map(i => i.id)), hm = new Set(S.movs.map(m => m.id));
+  const items = L.items.filter(i => !i.demo && !hi.has(i.id));
+  const movs = L.movs.filter(m => !m.demo && !demo.has(m.itemId) && !hm.has(m.id));
+  return items.length + movs.length ? { items, movs } : null;
+}
+async function subirLocal() {
+  const p = localPend(); if (!p) return toast('No hay nada nuevo para subir');
+  if (!(await ask('Subir datos de este celular', `Se suben <b>${p.items.length} consignas y ${p.movs.length} movimientos</b> guardados en este celular, sin los ejemplos. Lo que ya está en la nube no se duplica.`, 'Subir a la nube'))) return;
+  S.items = S.items.concat(p.items); S.movs = S.movs.concat(p.movs);
+  commit(); try { localStorage.setItem(MIGKEY, 'subido'); } catch (e) {}
+  render(); toast('Subido ✓ ' + (p.items.length + p.movs.length) + ' registros');
+}
+function vGate() {
+  const g = ui.gate, nom = ui.user ? esc(cap(userOf(ui.user.email))) : '';
+  const msg = ui.gateMsg ? `<div class="info err">${esc(ui.gateMsg)}</div>` : '';
+  if (g === 'cargando') return '<div class="gate center"><div class="spin" aria-hidden="true"></div><p class="sub">Conectando con la nube…</p></div>';
+  if (g === 'login') {
+    const crear = ui.loginMode === 'crear';
+    let last = ''; try { last = localStorage.getItem(USERKEY) || ''; } catch (e) {}
+    return `<form id="fLogin" class="gate" novalidate>
+    <div class="glogo" aria-hidden="true"></div>
+    <h2>${crear ? 'Primera vez: elegí tu contraseña' : 'Entrá con tu usuario'}</h2>
+    <p class="sub">${crear ? 'Escribí tu usuario y elegí una contraseña de 6 caracteres o más. La sabés solo vos.' : 'Las cuentas se comparten entre los socios y se sincronizan solas, aunque te quedes sin señal.'}</p>
+    <label class="fld"><span class="flbl">Usuario</span><input name="user" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" value="${esc(last)}"></label>
+    <label class="fld"><span class="flbl">Contraseña</span><input type="password" name="pass" autocomplete="${crear ? 'new-password' : 'current-password'}"></label>
+    ${crear ? '<label class="fld"><span class="flbl">Repetí la contraseña</span><input type="password" name="pass2" autocomplete="new-password"></label>' : ''}
+    <div class="stack"><button class="btn" data-mode="${crear ? 'crear' : 'entrar'}">${crear ? 'Crear mi contraseña' : 'Entrar'}</button><button type="button" class="btn ghost sm" data-act="loginModo">${crear ? 'Ya tengo contraseña' : 'Es mi primera vez'}</button></div>${msg}
+  </form>`;
+  }
+  if (g === 'bloqueo') return `<form id="fBloqueo" class="gate" novalidate>
+    <div class="glogo" aria-hidden="true"></div>
+    <h2>Hola, ${nom}</h2>
+    <p class="sub">Poné tu contraseña para ver las cuentas.</p>
+    <input name="user" autocomplete="username" value="${esc(userOf(ui.user && ui.user.email))}" hidden>
+    <label class="fld"><span class="flbl">Contraseña</span><input type="password" name="pass" autocomplete="current-password"></label>
+    <div class="stack"><button class="btn">Entrar</button><button type="button" class="btn ghost sm" data-act="salir">Entrar con otro usuario</button></div>${msg}
+  </form>`;
+  if (g === 'sinPermiso') return `<div class="gate"><h2>Usuario sin permiso</h2><p class="sub">Entraste como <b>${nom}</b>, pero ese usuario no está habilitado para ver estas cuentas. Hay que agregarlo en las reglas de Firestore.</p><div class="stack"><button class="btn" data-act="reintentar">Reintentar</button><button class="btn ghost" data-act="salir">Salir</button></div></div>`;
+  return `<div class="gate"><h2>No se pudo conectar</h2>${msg}<div class="stack mt"><button class="btn" data-act="reintentar">Reintentar</button>${ui.user ? '<button class="btn ghost" data-act="salir">Salir</button>' : ''}</div></div>`;
+}
+
 /* ---------- Piezas de UI ---------- */
 function chipsHTML(name, opts, sel, extra) {
   const list = Array.isArray(opts) ? opts : Object.entries(opts);
@@ -473,10 +716,14 @@ function ask(title, html, okLabel, danger) {
 
 /* ---------- Vistas ---------- */
 function render() {
-  $('#ttl').textContent = TABS[ui.tab];
+  const gated = CLOUD && !!ui.gate;
+  renderPending = false;
+  document.body.classList.toggle('gated', gated);
+  $('#ttl').textContent = gated ? 'Cuentas' : TABS[ui.tab];
   document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.v === ui.tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
-  $('#view').innerHTML = ({ resumen: vResumen, consigna: vConsigna, cargar: vCargar, historial: vHistorial })[ui.tab]();
+  $('#view').innerHTML = gated ? vGate() : ({ resumen: vResumen, consigna: vConsigna, cargar: vCargar, historial: vHistorial })[ui.tab]();
   const f = $('#fCargar'); if (f) updCargar(f);
+  updSync();
 }
 
 function vResumen() {
@@ -484,8 +731,10 @@ function vResumen() {
   const caja = r2(T.cash.efectivo + T.cash.transferencia + T.cash.tarjeta), libre = r2(caja - T.deuda);
   const ng = n => (n < -EPS ? 'neg' : '');
   const deudaRows = [...T.deudaPor.entries()].sort((a, b) => b[1] - a[1]);
+  let lp = null; try { lp = CLOUD && !localStorage.getItem(MIGKEY) ? localPend() : null; } catch (e) {}
   return `
-  ${hasDemo() ? `<div class="demo"><div><b>Estás viendo datos de ejemplo</b><br><span>Tocá todo para ver cómo funciona. Cuando quieras arrancar en serio:</span></div><button class="btn sm ghost" data-act="borrarDemo">Borrar ejemplos y empezar de cero</button></div>` : ''}
+  ${lp ? `<div class="demo"><div><b>Este celular tiene datos de antes de la nube</b><br><span>${lp.items.length} consignas y ${lp.movs.length} movimientos, sin contar ejemplos. Subilos solo desde el celular que tiene los datos buenos.</span></div><button class="btn sm" data-act="subirLocal">Subir a la nube</button><button class="btn sm ghost" data-act="descartarLocal">No subir</button></div>` : ''}
+  ${hasDemo() ?`<div class="demo"><div><b>Estás viendo datos de ejemplo</b><br><span>Tocá todo para ver cómo funciona. Cuando quieras arrancar en serio:</span></div><button class="btn sm ghost" data-act="borrarDemo">Borrar ejemplos y empezar de cero</button></div>` : ''}
   <div class="seg" role="group" aria-label="Moneda">${['USD', 'ARS'].map(m => `<button data-act="setMon" data-v="${m}" class="${m === mon ? 'on' : ''}" aria-pressed="${m === mon}">${m === 'USD' ? 'Dólares · USD' : 'Pesos · ARS'}</button>`).join('')}</div>
   <section class="card">
     <div class="lbl">Caja total · ${mon}</div>
@@ -670,20 +919,28 @@ function vHistorial() {
   let list = '', last = '';
   for (const e of evs) { if (e.fecha !== last) { list += `<div class="dayh">${esc(fday(e.fecha))}</div>`; last = e.fecha; } list += evRow(e); }
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const totals = Object.keys(tt).length ? `<div class="card tot mt">${['USD', 'ARS'].filter(m => tt[m]).map(m => `<div class="totr"><div class="totm">${m} · ${evs.filter(e => e.moneda === m).length} movimientos</div><div class="tot3"><div><span>Entró</span><b class="num acc">${fmt(tt[m].inn, m)}</b></div><div><span>Salió</span><b class="num">${fmt(tt[m].out, m)}</b></div><div><span>Ganancia</span><b class="num">${fmt(tt[m].gan, m, true)}</b></div></div></div>`).join('')}</div>` : '';
+  const lp = CLOUD ? localPend() : null;
   return `
   ${chipRow('hPer', ui.hPer, [['todo', 'Todo'], ['hoy', 'Hoy'], ['semana', 'Esta semana'], ['mes', 'Este mes']])}
   ${chipRow('hTipo', ui.hTipo, [['todo', 'Todo tipo'], ['consigna', 'Consigna'], ['pagos', 'Pagos'], ['gastos', 'Gastos'], ['ventas', 'Ventas y service'], ['caja', 'Caja']])}
   ${chipRow('hMon', ui.hMon, [['todas', 'ARS y USD'], ['USD', 'Solo USD'], ['ARS', 'Solo ARS']])}
-  ${Object.keys(tt).length ? `<div class="card tot mt">${['USD', 'ARS'].filter(m => tt[m]).map(m => `<div class="totr"><div class="totm">${m} · ${evs.filter(e => e.moneda === m).length} movimientos</div><div class="tot3"><div><span>Entró</span><b class="num acc">${fmt(tt[m].inn, m)}</b></div><div><span>Salió</span><b class="num">${fmt(tt[m].out, m)}</b></div><div><span>Ganancia</span><b class="num">${fmt(tt[m].gan, m, true)}</b></div></div></div>`).join('')}</div>` : ''}
+  ${totals}
   <div id="hlist">${list || '<div class="empty">No hay movimientos con este filtro.</div>'}</div>
+  ${CLOUD && ui.user ? `<div class="sec">Cuenta</div>
+  <div class="card stack">
+    <div class="rw" style="padding-top:0"><span>Usuario</span><b style="overflow-wrap:anywhere">${esc(cap(userOf(ui.user.email)))}</b></div>
+    ${lp ? `<button class="btn ghost" data-act="subirLocal">Subir datos de antes de la nube (${lp.items.length + lp.movs.length})</button>` : ''}
+    <button class="btn ghost" data-act="salir">Cerrar sesión</button>
+  </div>` : ''}
   <div class="sec">Datos y respaldo</div>
   <div class="card stack">
     <button class="btn ghost" data-act="csv">Exportar CSV para Excel (lo filtrado)</button>
     <button class="btn ghost" data-act="backup">Respaldar todo (JSON)</button>
-    <button class="btn ghost" data-act="importar">Importar respaldo (JSON)</button>
+    <button class="btn ghost" data-act="importar">${CLOUD ? 'Importar respaldo (suma, no borra)' : 'Importar respaldo (JSON)'}</button>
     ${hasDemo() ? `<button class="btn ghost" data-act="borrarDemo">Borrar ejemplos y empezar de cero</button>` : ''}
-    <button class="btn ghost dangert" data-act="borrarTodo">Borrar todos los datos</button>
-    <div class="sub">${ui.lastBackup ? 'Último respaldo: ' + fdate(ui.lastBackup) + '. ' : 'Todavía no hiciste ningún respaldo. '}Los datos viven solo en este celular: respaldá seguido y guardá el archivo en Drive o WhatsApp.${standalone ? '' : ' Para instalarla en iPhone: Compartir → Agregar a inicio.'}</div>
+    <button class="btn ghost dangert" data-act="borrarTodo">${CLOUD ? 'Borrar todos los datos (para los dos)' : 'Borrar todos los datos'}</button>
+    <div class="sub">${ui.lastBackup ? 'Último respaldo: ' + fdate(ui.lastBackup) + '. ' : 'Todavía no hiciste ningún respaldo. '}${CLOUD ? 'Los datos se sincronizan en la nube entre los socios; igual conviene respaldar cada tanto.' : 'Los datos viven solo en este celular: respaldá seguido y guardá el archivo en Drive o WhatsApp.'}${standalone ? '' : ' Para instalarla en iPhone: Compartir → Agregar a inicio.'}</div>
   </div>`;
 }
 function evRow(e) {
@@ -698,6 +955,15 @@ function evRow(e) {
 }
 
 /* ---------- Hojas de consigna ---------- */
+/* IMEI: saca prefijos tipo "IMEI:" y espacios que agregan algunas etiquetas; si no es un IMEI lo deja como está (N° de serie). */
+function cleanIdent(v) {
+  v = String(v || '').trim();
+  // "IMEI 35 678901 234567 8", "IMEI1: 35…", "IMEI2 35…" → solo los 15 dígitos.
+  let d = v.replace(/^(imei|meid)\s*(\d\s*[:#])?\s*[:#]?/i, '').replace(/[\s-]/g, '');
+  if (/^\d{16}$/.test(d) && /^imei\s*[12]\s/i.test(v)) d = d.slice(1);
+  return /^\d{15}$/.test(d) ? d : v;
+}
+const luhn = s => { let t = 0; for (let k = 0; k < s.length; k++) { let d = +s[s.length - 1 - k]; if (k % 2) { d *= 2; if (d > 9) d -= 9; } t += d; } return t % 10 === 0; };
 function sheetItem(id) {
   const i = id ? S.items.find(x => x.id === id) : null;
   if (id && !i) return;
@@ -705,11 +971,11 @@ function sheetItem(id) {
   const mon = i ? i.moneda : 'USD';
   const cons = [...new Set(S.items.map(x => x.consignante).filter(Boolean))].sort();
   const body = `<form autocomplete="off" novalidate>
+    <label class="fld"><span class="flbl">IMEI / serie (opcional) · se puede escanear</span><input type="text" name="ident" maxlength="60" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Escaneá la etiqueta o escribilo" value="${esc(i ? i.ident : '')}"><div id="identHint" class="sub"></div></label>
     <label class="fld"><span class="flbl">Consignante (quién te lo dejó)</span><input type="text" name="consignante" list="dl-cons" maxlength="60" placeholder="Nombre" value="${esc(i ? i.consignante : '')}"></label>
     <datalist id="dl-cons">${cons.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <label class="fld"><span class="flbl">Producto / modelo</span><input type="text" name="producto" list="dl-mod" maxlength="80" placeholder="Ej: iPhone 14 Pro 256GB" value="${esc(i ? i.producto : '')}"></label>
     <datalist id="dl-mod">${MODELOS.map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-    <label class="fld"><span class="flbl">ID / IMEI / serie (opcional)</span><input type="text" name="ident" maxlength="60" value="${esc(i ? i.ident : '')}"></label>
     <div class="two">
       <label class="fld"><span class="flbl">Cantidad</span><input type="text" name="cantidad" inputmode="numeric" value="${i ? i.cantidad : 1}"></label>
       ${fld('Moneda', used ? `<div class="locked">${mon}</div>` : chipsHTML('moneda', [['USD', 'USD'], ['ARS', 'ARS']], mon))}
@@ -731,14 +997,36 @@ function sheetItem(id) {
     if (!(costo > 0)) return bad(form, 'costo', 'Poné el costo pactado a rendir');
     const ps = gv(form, 'precio'), precio = ps ? parseNum(ps) : 0;
     if (!(precio >= 0)) return bad(form, 'precio', 'Revisá el precio');
-    const data = { fecha: okDate(gv(form, 'fecha')), consignante, producto, ident: gv(form, 'ident'), cantidad: cant, moneda: used ? i.moneda : (gv(form, 'moneda') || 'USD'), costo: r2(costo), precio: r2(precio), nota: gv(form, 'nota') };
-    if (i) Object.assign(i, data); else S.items.push(newItem(data));
+    const data = { fecha: okDate(gv(form, 'fecha')), consignante, producto, ident: cleanIdent(gv(form, 'ident')), cantidad: cant, moneda: used ? i.moneda : (gv(form, 'moneda') || 'USD'), costo: r2(costo), precio: r2(precio), nota: gv(form, 'nota') };
+    if (i) {
+      const cur = S.items.find(x => x.id === i.id); // puede haber llegado una versión nueva del socio
+      if (!cur) { closeSheet(); return toast('Esta consigna la borraron desde el otro celular', true); }
+      Object.assign(cur, data);
+    } else S.items.push(newItem(data));
     commit(); closeSheet();
     if (!i) { ui.cfil = 'todos'; ui.q = ''; }
     if (!i && ui.tab !== 'consigna') location.hash = 'consigna'; else render();
     toast(i ? 'Cambios guardados' : 'Consigna cargada ✓ En stock');
   });
   const form = el.querySelector('form');
+  // Lector de código de barras: escribe el IMEI y manda Enter. El Enter no guarda: limpia, valida y pasa al campo siguiente.
+  const idf = form.elements.ident, hint = form.querySelector('#identHint');
+  const checkIdent = () => {
+    idf.value = cleanIdent(idf.value);
+    const v = idf.value.toLowerCase();
+    const dup = v && S.items.find(x => x.id !== (i && i.id) && x.ident && cleanIdent(x.ident).toLowerCase() === v);
+    hint.innerHTML = !v ? ''
+      : dup ? `<span class="warn">Ojo: ya está cargado → ${esc(dup.producto)} (${esc(dup.consignante)})</span>`
+      : /^\d{15}$/.test(v) ? (luhn(v) ? '<span class="acc">IMEI válido ✓</span>' : '<span class="warn">Ese IMEI no da: revisá un número</span>') : '';
+  };
+  idf.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); checkIdent();
+    const next = ['consignante', 'producto', 'costo'].map(n => form.elements[n]).find(x => !x.value.trim());
+    if (next) next.focus(); else idf.blur();
+  });
+  idf.addEventListener('change', checkIdent);
+  if (!i) setTimeout(() => idf.focus(), 250);
   form.addEventListener('input', () => { const m = gv(form, 'moneda') || mon; form.querySelectorAll('[data-pre]').forEach(p => { p.textContent = m === 'USD' ? 'US$' : '$'; }); });
 }
 
@@ -944,7 +1232,10 @@ async function borrarDemo() {
   commit(); render(); toast('Listo, empezás de cero');
 }
 async function borrarTodo() {
-  if (!(await ask('Borrar todo', 'Se borran <b>todos</b> los datos de este celular: consignas, cobros, pagos, ventas y gastos. Sin un respaldo no hay forma de recuperarlos.', 'Borrar todo', true))) return;
+  const txt = CLOUD
+    ? 'Se borran <b>todos</b> los datos de la nube, para vos y para tu socia: consignas, cobros, pagos, ventas y gastos. Sin un respaldo no hay forma de recuperarlos.'
+    : 'Se borran <b>todos</b> los datos de este celular: consignas, cobros, pagos, ventas y gastos. Sin un respaldo no hay forma de recuperarlos.';
+  if (!(await ask('Borrar todo', txt, 'Borrar todo', true))) return;
   S = { v: 1, items: [], movs: [] }; commit(); render(); toast('Datos borrados');
 }
 
@@ -987,6 +1278,16 @@ $('#fileImport').addEventListener('change', async ev => {
   let data;
   try { data = sanitize(JSON.parse(await f.text())); }
   catch (e) { return toast('Ese archivo no es un respaldo válido', true); }
+  if (CLOUD) {
+    // En la nube no se reemplaza: se suma por id, así no se pierde lo que cargó el socio.
+    const ok = await ask('Importar respaldo', `Se suman a la nube los registros del archivo <b>${esc(f.name)}</b> (${data.items.length} consignas, ${data.movs.length} movimientos). Los que ya existen se actualizan; no se borra nada ni se duplica.`, 'Importar');
+    if (!ok) return;
+    for (const kind of KINDS) {
+      const idx = new Map(S[kind].map((o, k) => [o.id, k]));
+      for (const o of data[kind]) { if (idx.has(o.id)) S[kind][idx.get(o.id)] = o; else S[kind].push(o); }
+    }
+    commit(); render(); return toast('Respaldo importado ✓');
+  }
   const ok = await ask('Importar respaldo', `Vas a reemplazar los datos actuales (${S.items.length} consignas, ${S.movs.length} movimientos) por los del archivo <b>${esc(f.name)}</b> (${data.items.length} consignas, ${data.movs.length} movimientos).`, 'Reemplazar con el respaldo', true);
   if (!ok) return;
   S = data; commit(); render(); toast('Respaldo importado ✓');
@@ -1027,6 +1328,23 @@ const ACT = {
   borrarDemo: () => borrarDemo(),
   borrarTodo: () => borrarTodo(),
   install: async () => { if (!installEv) return; installEv.prompt(); try { await installEv.userChoice; } catch (e) {} installEv = null; $('#btnInstall').hidden = true; },
+  loginModo: () => { ui.loginMode = ui.loginMode === 'crear' ? 'entrar' : 'crear'; render(); },
+  salir: async () => {
+    const pend = meta.items.pending || meta.movs.pending;
+    const txt = pend
+      ? '<b>Hay cambios que todavía no subieron a la nube</b> (falta señal). Si cerrás sesión ahora, se pierden. Mejor esperá a ver “Sincronizado”.'
+      : 'Se borra la copia de las cuentas guardada en este celular. Para volver a verlas vas a tener que entrar con tu usuario y contraseña (con señal).';
+    if ((!ui.gate || ui.gate === 'bloqueo' || pend) && !(await ask('Cerrar sesión', txt, 'Cerrar sesión', pend))) return;
+    try { localStorage.removeItem(LOCKKEY); } catch (e) {}
+    stopListen(); S = { v: 1, items: [], movs: [] }; C = compute();
+    try { await fb.Au.signOut(fb.auth); } catch (e) {}
+    // Borra la copia offline de Firestore para que otra cuenta en este celular no vea nada.
+    try { await fb.F.terminate(fb.db); await fb.F.clearIndexedDbPersistence(fb.db); } catch (e) {}
+    location.reload();
+  },
+  reintentar: () => { if (!fb) initCloud(); else if (fb.auth.currentUser) fb.auth.currentUser.getIdToken(true).catch(() => {}).then(() => onUser(fb.auth.currentUser)); else setGate('login'); },
+  subirLocal: () => subirLocal(),
+  descartarLocal: () => { try { localStorage.setItem(MIGKEY, 'descartado'); } catch (e) {} render(); toast('Listo. Esos datos quedan guardados solo en este celular'); },
 };
 document.addEventListener('click', e => {
   const fill = e.target.closest('[data-fill]');
@@ -1052,7 +1370,24 @@ document.addEventListener('input', e => {
   if (t.matches && t.matches('[data-filter]')) { const q = norm(t.value); t.closest('.sh-b').querySelectorAll('.pick').forEach(p => { p.hidden = !!q && !norm(p.textContent).includes(q); }); return; }
   const f = t.closest && t.closest('#fCargar'); if (f) updCargar(f);
 });
-document.addEventListener('submit', e => { if (e.target.id === 'fCargar') { e.preventDefault(); submitCargar(e.target); } });
+document.addEventListener('submit', e => {
+  if (e.target.id === 'fCargar') { e.preventDefault(); submitCargar(e.target); }
+  else if (e.target.id === 'fLogin') { e.preventDefault(); submitLogin(e.target, (e.submitter && e.submitter.dataset.mode) || (ui.loginMode === 'crear' ? 'crear' : 'entrar')); }
+  else if (e.target.id === 'fBloqueo') { e.preventDefault(); submitUnlock(e.target); }
+});
+// Vuelve a pedir la contraseña si la app estuvo en segundo plano más de 5 minutos.
+document.addEventListener('visibilitychange', () => {
+  if (!CLOUD || !fb || !fb.auth.currentUser) return;
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (ui.unlocked && hiddenAt && Date.now() - hiddenAt > RELOCK_MS) {
+    ui.unlocked = false;
+    if (!$('#sheet').hidden) closeSheet();
+    if (!ui.gate) setGate('bloqueo');
+  }
+});
+$('#view').addEventListener('focusout', () => setTimeout(() => { if (renderPending) softRender(); }, 60));
+addEventListener('online', updSync);
+addEventListener('offline', updSync);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
 function route() {
   const h = location.hash.slice(1);
@@ -1062,10 +1397,13 @@ function route() {
 addEventListener('hashchange', route);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e; $('#btnInstall').hidden = false; });
 addEventListener('appinstalled', () => { installEv = null; $('#btnInstall').hidden = true; });
-addEventListener('storage', e => { if (e.key === KEY) { const d = load(); if (d) { S = d; C = compute(); render(); } } });
+addEventListener('storage', e => { if (!CLOUD && e.key === KEY) { const d = load(); if (d) { S = d; C = compute(); render(); } } });
 
 $('#hdate').textContent = new Intl.DateTimeFormat('es-AR', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date());
+if (CLOUD) $('#hdate').hidden = true;
 route();
+if (CLOUD) initCloud();
+if (EMU) window.__cc = { get fb() { return fb; }, get S() { return S; }, get meta() { return meta; } }; // solo para pruebas locales con emuladores
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

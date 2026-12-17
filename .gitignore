@@ -1,0 +1,2 @@
+# Reglas de Firestore: tienen los usuarios habilitados, no van al repo público.
+firestore.rules
